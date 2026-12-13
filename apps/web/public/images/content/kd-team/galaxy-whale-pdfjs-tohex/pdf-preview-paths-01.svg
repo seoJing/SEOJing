@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="330" viewBox="0 0 360 330" role="img" aria-labelledby="t d">
+<title id="t">PC와 갤럭시 웨일의 PDF 미리보기 경로</title><desc id="d">PC에서는 브라우저 내장 뷰어가 PDF를 열었다. 갤럭시 웨일에서는 PDF 파일을 받아도 PDF.js 워커가 지원되지 않는 toHex를 호출하면서 캔버스를 그리기 전에 멈췄다.</desc>
+<rect width="360" height="330" rx="12" fill="#f8fafc"/><g fill="#fff" stroke="#91a2b8"><rect x="8" y="8" width="344" height="132" rx="9"/><rect x="8" y="151" width="344" height="170" rx="9"/></g>
+<g font-family="system-ui,sans-serif" font-size="18" fill="#152236">
+<text x="24" y="35" font-weight="700">PC에서 확인한 경로</text><text x="24" y="64">PDF 파일 응답 도착</text><text x="24" y="94">↓ 브라우저 내장 뷰어</text><text x="24" y="121" font-weight="700">　 PDF 표시</text>
+<text x="24" y="179" font-weight="700">갤럭시 웨일에서 확인한 경로</text><text x="24" y="208">PDF 파일 응답 도착</text><text x="24" y="238">↓ PDF.js 워커가 문서 지문 계산</text><text x="24" y="271" fill="#842c18" font-weight="700">× toHex() 호출에서 중단</text><text x="24" y="299">　 캔버스에 그리기 전</text>
+</g></svg>

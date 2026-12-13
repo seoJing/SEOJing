@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="340" viewBox="0 0 360 340" role="img" aria-labelledby="title desc">
+  <title id="title">OTP 제안서: 편집권을 얻은 뒤 입력을 여는 순서</title>
+  <desc id="desc">변경 전에는 편집권을 얻으면 열린 탭에 남아 있던 내용으로 입력을 시작했다. 변경 후에는 편집권을 얻은 뒤 최신 본문과 섹션 버전을 함께 읽어야 입력을 시작한다. 조회에 실패하면 입력을 막은 채 권한을 다시 확인한다.</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1l7 4-7 4" fill="none" stroke="#475569" stroke-width="1.7"/></marker></defs>
+  <rect width="360" height="340" rx="12" fill="#f8fafc"/>
+  <rect x="8" y="8" width="344" height="144" rx="10" fill="#fff" stroke="#a6b2c0"/>
+  <rect x="8" y="164" width="344" height="168" rx="10" fill="#fff" stroke="#6d8fc5"/>
+  <g fill="#152236" font-family="system-ui, sans-serif" font-size="18">
+    <text x="24" y="36" font-weight="700">변경 전</text>
+    <text x="47" y="64">편집권 획득</text>
+    <text x="47" y="96">열어 둔 탭의 본문을 그대로 사용</text>
+    <text x="47" y="128" font-weight="700">이전 본문 위에서 입력 시작</text>
+    <text x="24" y="193" font-weight="700">변경 후</text>
+    <text x="47" y="221">편집권 획득</text>
+    <text x="47" y="253">최신 본문과 섹션 버전을 함께 조회</text>
+    <text x="47" y="285" font-weight="700">조회가 성공한 뒤 입력 시작</text>
+    <text x="24" y="313" fill="#334155">실패하면 입력 잠금 · 권한 재확인</text>
+  </g>
+  <g fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow)">
+    <path d="M32 66v18"/><path d="M32 98v18"/>
+    <path d="M32 223v18"/><path d="M32 255v18"/>
+  </g>
+  <g fill="#475569"><circle cx="32" cy="59" r="3"/><circle cx="32" cy="216" r="3"/></g>
+</svg>

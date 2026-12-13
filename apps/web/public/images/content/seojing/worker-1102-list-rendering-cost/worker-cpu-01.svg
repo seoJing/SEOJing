@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" role="img" aria-labelledby="title desc">
+<title id="title">배포 후 Worker CPU</title><desc id="desc">배포 뒤 운영 제어 요청에서 블로그 목록은 캐시 MISS 174ms, HIT 4ms. 공개 글은 MISS 181ms, HIT 7ms. 각 조건 1회 관측값.</desc>
+<rect width="320" height="320" rx="14" fill="#fbfaf6"/>
+<g font-family="system-ui, sans-serif" fill="#182c2a" font-size="16">
+<text x="16" y="32" font-size="19" font-weight="700">배포 후 Worker CPU</text>
+<text x="16" y="61">글 목록 MISS</text><text x="304" y="61" text-anchor="end">174 ms</text>
+<rect x="16" y="71" width="288" height="15" fill="#e4e9e5"/>
+<rect x="16.00000" y="71" width="276.86188" height="15" fill="#28695e"/>
+<text x="16" y="125">글 목록 HIT</text><text x="304" y="125" text-anchor="end">4 ms</text>
+<rect x="16" y="135" width="288" height="15" fill="#e4e9e5"/>
+<rect x="16.00000" y="135" width="6.36464" height="15" fill="#28695e"/>
+<text x="16" y="189">공개 글 MISS</text><text x="304" y="189" text-anchor="end">181 ms</text>
+<rect x="16" y="199" width="288" height="15" fill="#e4e9e5"/>
+<rect x="16.00000" y="199" width="288.00000" height="15" fill="#28695e"/>
+<text x="16" y="253">공개 글 HIT</text><text x="304" y="253" text-anchor="end">7 ms</text>
+<rect x="16" y="263" width="288" height="15" fill="#e4e9e5"/>
+<rect x="16.00000" y="263" width="11.13812" height="15" fill="#28695e"/>
+</g></svg>
