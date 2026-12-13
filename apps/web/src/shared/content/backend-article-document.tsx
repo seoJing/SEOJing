@@ -27,18 +27,54 @@ interface QuizItem {
   language?: string;
 }
 
-export function BackendArticleDocument({ document }: { document: unknown }) {
+function documentNodes(document: unknown): DocumentNode[] | undefined {
   if (
-    !isRecord(document) ||
-    document.type !== "doc" ||
-    !Array.isArray(document.content)
-  )
-    return null;
+    isRecord(document) &&
+    document.type === "doc" &&
+    Array.isArray(document.content)
+  ) {
+    return document.content as DocumentNode[];
+  }
+}
+
+type OutlineLink = { id: string; text: string };
+export type ArticleOutlineGroup = OutlineLink & { children: OutlineLink[] };
+
+function headingLevel(node: DocumentNode): number {
+  const level = Number(node.attrs?.level);
+  // Keep the renderer's H6 fallback for malformed legacy data.
+  return Number.isInteger(level) && level >= 1 && level <= 6 ? level : 6;
+}
+
+export function getArticleOutline(document: unknown): ArticleOutlineGroup[] {
+  const headings = (documentNodes(document) ?? []).flatMap((node, index) => {
+    if (node.type !== "heading") return [];
+    const text = textOf(node).trim();
+    return text
+      ? [{ id: headingId(node, index), text, level: headingLevel(node) }]
+      : [];
+  });
+  const topLevel = headings.some(({ level }) => level === 1) ? 1 : 2;
+  const groups: ArticleOutlineGroup[] = [];
+  let parent: ArticleOutlineGroup | undefined;
+  for (const { level, id, text } of headings) {
+    if (level === topLevel) {
+      parent = { id, text, children: [] };
+      groups.push(parent);
+    } else if (level === topLevel + 1) {
+      if (parent) parent.children.push({ id, text });
+      else groups.push({ id, text, children: [] });
+    }
+  }
+  return groups;
+}
+
+export function BackendArticleDocument({ document }: { document: unknown }) {
+  const nodes = documentNodes(document);
+  if (!nodes) return null;
   return (
     <div className="article-prose" data-backend-article-document>
-      {(document.content as DocumentNode[]).map((node, index) =>
-        renderNode(node, `block-${index}`, index),
-      )}
+      {nodes.map((node, index) => renderNode(node, `block-${index}`, index))}
     </div>
   );
 }
@@ -64,7 +100,7 @@ function renderNode(
     case "paragraph":
       return <p key={key}>{children}</p>;
     case "heading": {
-      const level = Number(attrs.level);
+      const level = headingLevel(node);
       const id = topIndex === undefined ? undefined : headingId(node, topIndex);
       if (level === 2 || level === 3)
         return (

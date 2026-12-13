@@ -1,6 +1,10 @@
 import * as React from "react";
 import type { ContentFrontmatter } from "@app/utils";
 import { BackendArticleBlocksContent } from "./article-body";
+import {
+  getArticleOutline,
+  type ArticleOutlineGroup,
+} from "./backend-article-document";
 
 export interface BackendArticleApiResponse {
   slug: string;
@@ -40,6 +44,7 @@ export interface BackendArticleContentData {
   frontmatter: ContentFrontmatter;
   source: string;
   compiled: { default: React.ComponentType };
+  outline: ArticleOutlineGroup[];
 }
 
 export function toBackendArticleContentData(
@@ -65,6 +70,7 @@ export function toBackendArticleContentData(
 
   return {
     frontmatter,
+    outline: getArticleOutline(article.body.document),
     source:
       htmlToPlainText(html) ||
       documentPlainText(article.body.document) ||

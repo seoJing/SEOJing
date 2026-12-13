@@ -421,6 +421,96 @@ mark.search-highlight {
   padding: 0 1px;
 }
 
+/* Article reading styles take precedence over shared component utilities. */
+[data-article-content] > [data-backend-article-document] {
+  > p,
+  > blockquote p,
+  > :where(ul, ol) :where(li, p) {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  > p,
+  > blockquote p {
+    line-height: 1.8125;
+  }
+
+  > p + p {
+    margin-block-start: 1.875rem;
+  }
+
+  > :where(ul, ol) {
+    margin-block: 1.25rem 1.4375rem;
+
+    :where(li, p) {
+      line-height: 1.5;
+    }
+
+    li + li {
+      margin-block-start: 0.3125rem;
+    }
+  }
+
+  > :where(h1, h2, h3, h4, h5, h6) {
+    margin-block: 2.5rem 1.25rem;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+    color: var(--article-heading-color);
+    overflow-wrap: anywhere;
+  }
+
+  > :where(h1, h2, h3, h4, h5, h6):first-child {
+    margin-block-start: 0;
+  }
+
+  > h1 {
+    font-size: 1.875rem;
+  }
+  > h2 {
+    font-size: 1.625rem;
+  }
+  > h3 {
+    font-size: 1.25rem;
+  }
+  > h4 {
+    font-size: 1.125rem;
+  }
+  > h5,
+  > h6 {
+    font-size: 1rem;
+  }
+
+  @media (min-width: 48rem) {
+    > h3 {
+      font-size: 1.4375rem;
+    }
+    > h4 {
+      font-size: 1.25rem;
+    }
+    > h5 {
+      font-size: 1.0625rem;
+    }
+  }
+
+  > figure > img {
+    height: auto;
+    object-fit: contain;
+    color-scheme: light;
+  }
+
+  > figure > figcaption {
+    color: var(--article-muted-color);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+}
+
+.dark [data-article-content] > [data-backend-article-document] > figure > img {
+  color-scheme: dark;
+}
+
 @layer components {
   .article-prose {
     --article-heading-color: rgb(3 7 18);
@@ -604,6 +694,88 @@ mark.search-highlight {
     .article-prose :where(li) {
       font-size: var(--text-lg);
       line-height: 2;
+    }
+  }
+
+  .article-outline {
+    display: none;
+  }
+
+  @media (min-width: 90rem) {
+    .blog-article-with-outline {
+      --article-outline-offset: 6rem;
+      --article-layout-width: min(90rem, 100vw - 2rem);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 60rem) minmax(0, 1fr);
+      gap: 1.25rem;
+      inline-size: var(--article-layout-width);
+      margin-inline: calc((100% - var(--article-layout-width)) / 2);
+
+      > .blog-article-main {
+        grid-column: 2;
+      }
+
+      [data-backend-article-document] > :is(h1, h2, h3)[id] {
+        scroll-margin-block-start: var(--article-outline-offset);
+      }
+    }
+
+    .article-outline {
+      display: block;
+      grid-column: 3;
+      position: sticky;
+      inset-block-start: var(--article-outline-offset);
+      align-self: start;
+      max-block-size: calc(100dvh - var(--article-outline-offset) - 1rem);
+      overflow-y: auto;
+      padding: 0.75rem 0.25rem;
+      border-block-start: 1px solid
+        color-mix(in oklab, var(--color-foreground) 20%, transparent);
+      color: color-mix(
+        in oklab,
+        var(--color-foreground) 78%,
+        var(--color-background)
+      );
+      font-size: 0.875rem;
+      line-height: 1.45;
+
+      ul ul {
+        margin-inline-start: 0.875rem;
+        padding-inline-start: 0.5rem;
+        border-inline-start: 2px solid
+          color-mix(in oklab, var(--color-foreground) 20%, transparent);
+      }
+
+      a {
+        display: block;
+        padding: 0.3rem 0.5rem;
+        border-radius: 0.375rem;
+        overflow-wrap: anywhere;
+      }
+
+      a:hover,
+      li:has(> ul a[aria-current="location"]) > a {
+        background: color-mix(
+          in oklab,
+          var(--color-foreground) 7%,
+          transparent
+        );
+      }
+
+      a[aria-current="location"] {
+        background: color-mix(
+          in oklab,
+          var(--color-foreground) 17%,
+          transparent
+        );
+        color: var(--color-foreground);
+        font-weight: 600;
+      }
+
+      a:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+      }
     }
   }
 

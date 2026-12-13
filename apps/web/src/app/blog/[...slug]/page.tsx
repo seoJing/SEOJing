@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { ArticleContentView } from "@/shared/content/ArticleContentView";
+import { ArticleOutline } from "@/shared/content/ArticleOutline";
 import { getContentTree, isSlugFolder, loadContent } from "@/shared/config";
 import { NewPostsCarousel } from "@/widgets/new-posts-carousel/NewPostsCarousel";
 import { RecentlyRead } from "@/widgets/recently-read/RecentlyRead";
@@ -105,49 +106,56 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   );
 
   return (
-    <div className="relative min-h-[calc(100vh-25rem)]">
+    <div
+      className={`relative min-h-[calc(100vh-25rem)]${content.outline.length ? " blog-article-with-outline" : ""}`}
+    >
       <JsonLd
         data={[
           articleJsonLd(slug, content.frontmatter, description),
           breadcrumbJsonLd(slug),
         ]}
       />
-      <ArticleContentView
-        content={content}
-        before={
-          <ArticleAnalytics
-            slug={slug.join("/")}
-            title={content.frontmatter.title}
-          />
-        }
-        after={
-          <>
-            <ArticleToolbar
+      <div className="blog-article-main min-w-0">
+        <ArticleContentView
+          content={content}
+          before={
+            <ArticleAnalytics
               slug={slug.join("/")}
               title={content.frontmatter.title}
             />
-            <PostExplorer
-              rootPath={rootPath}
-              wayFindingPath={wayFindingPath}
-              contentTree={contentTree}
-            />
-            <PostGrid
-              rootPath={rootPath}
-              title="같은 섹션의 대표 이미지"
-              contentTree={contentTree}
-            />
-            <div className="mt-16 border-t border-foreground/10 pt-5 text-right">
-              <a
-                href={`/ops/articles/edit?slug=${encodeURIComponent(slug.join("/"))}`}
-                className="text-xs text-foreground/35 transition-colors hover:text-foreground/65"
-                title="관리자 전용 · Cloudflare Access 로그인 필요"
-              >
-                관리자용 글 수정
-              </a>
-            </div>
-          </>
-        }
-      />
+          }
+          after={
+            <>
+              <ArticleToolbar
+                slug={slug.join("/")}
+                title={content.frontmatter.title}
+              />
+              <PostExplorer
+                rootPath={rootPath}
+                wayFindingPath={wayFindingPath}
+                contentTree={contentTree}
+              />
+              <PostGrid
+                rootPath={rootPath}
+                title="같은 섹션의 대표 이미지"
+                contentTree={contentTree}
+              />
+              <div className="mt-16 border-t border-foreground/10 pt-5 text-right">
+                <a
+                  href={`/ops/articles/edit?slug=${encodeURIComponent(slug.join("/"))}`}
+                  className="text-xs text-foreground/35 transition-colors hover:text-foreground/65"
+                  title="관리자 전용 · Cloudflare Access 로그인 필요"
+                >
+                  관리자용 글 수정
+                </a>
+              </div>
+            </>
+          }
+        />
+      </div>
+      {content.outline.length > 0 && (
+        <ArticleOutline groups={content.outline} />
+      )}
     </div>
   );
 }
