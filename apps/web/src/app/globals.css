@@ -495,7 +495,11 @@ mark.search-highlight {
   }
 
   > figure > img {
+    width: auto;
+    max-width: min(100%, 42rem);
     height: auto;
+    max-height: min(60svh, 32rem);
+    margin-inline: auto;
     object-fit: contain;
     color-scheme: light;
   }
