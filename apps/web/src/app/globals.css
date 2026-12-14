@@ -495,12 +495,6 @@ mark.search-highlight {
   }
 
   > figure > img {
-    width: auto;
-    max-width: min(100%, 42rem);
-    height: auto;
-    max-height: min(60svh, 32rem);
-    margin-inline: auto;
-    object-fit: contain;
     color-scheme: light;
   }
 
@@ -509,6 +503,18 @@ mark.search-highlight {
     font-size: 0.8125rem;
     line-height: 1.45;
   }
+}
+
+[data-article-content]
+  > :is([data-backend-article-document], [data-backend-article-blocks])
+  figure
+  > img {
+  width: auto;
+  max-width: min(100%, 42rem);
+  height: auto;
+  max-height: min(60svh, 32rem);
+  margin-inline: auto;
+  object-fit: contain;
 }
 
 .dark [data-article-content] > [data-backend-article-document] > figure > img {
