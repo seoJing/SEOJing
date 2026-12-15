@@ -60,6 +60,19 @@ describe("post-MDX retirement boundary", () => {
     );
   });
 
+  it("keeps every existing page, including blog details, under the site shell", () => {
+    const app = resolve("src/app");
+    const group = resolve(app, "(site)");
+    expect(existsSync(resolve(group, "layout.tsx"))).toBe(true);
+    expect(existsSync(resolve(group, "blog/[...slug]/page.tsx"))).toBe(true);
+    expect(
+      files(app)
+        .filter((path) => /\/(?:page|not-found|error)\.tsx$/.test(path))
+        .map((path) => relative(app, path))
+        .filter((path) => !path.startsWith("(site)/")),
+    ).toEqual([]);
+  });
+
   it("has no active MDX source, generated bundle, review UI, or authoring tool", () => {
     expect(files(resolve("content"))).toEqual([]);
     expect(files(resolve("src/generated"))).toEqual([]);
