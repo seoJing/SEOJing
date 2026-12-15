@@ -1,0 +1,144 @@
+/* 포스트잇·텍스트 모션은 웹 이력서 안에서만 적용합니다. */
+:where(.resume-site) {
+  .sn {
+    --sn-r: 18px;
+    position: relative;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .sn:active {
+    cursor: grabbing;
+  }
+  /* 평소 그림자 판. 뜯기 시작하면 사라지고 WebGL이 그리는 그림자가 대신함 */
+  .sn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--sn-r);
+    box-shadow: var(--sj-shadow-md);
+    pointer-events: none;
+    opacity: calc(1 - var(--lift, 0));
+  }
+  .sn-flat {
+    position: relative;
+    height: 100%;
+  }
+  .sn[data-peeling]:not([data-away], [data-returning]) .sn-flat {
+    visibility: hidden;
+  }
+  .sn:is([data-revealed], [data-away], [data-returning]) .sn-flat {
+    /* Keep descendant visibility intact when taking the return texture. */
+    opacity: 0;
+  }
+  .sn:is([data-away], [data-returning])::before {
+    opacity: 0;
+  }
+
+  /* 뜯을 수 있다는 표시: 호버하면 점선 윤곽과 "끌어서 뜯기" 뱃지가 나타난다 */
+  .sn[data-peelable]:not([data-peeling]):hover .sn-flat {
+    outline: 2px dashed
+      color-mix(in oklab, var(--primary, #a44d1c) 70%, transparent);
+    outline-offset: 5px;
+    border-radius: var(--sn-r);
+  }
+  .sn[data-peelable]:not([data-peeling])::after {
+    content: attr(data-hint);
+    position: absolute;
+    top: -13px;
+    right: 14px;
+    z-index: 2;
+    padding: 3px 11px;
+    border-radius: 999px;
+    background: var(--foreground, var(--sj-color-ink));
+    color: var(--background, var(--sj-color-paper-light));
+    font: 600 11px / 1.5 var(--font-mono, var(--sj-font-mono));
+    letter-spacing: 0.06em;
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+      opacity 0.2s,
+      transform 0.2s;
+    pointer-events: none;
+  }
+  .sn[data-peelable]:not([data-peeling]):hover::after {
+    opacity: 1;
+    transform: none;
+  }
+  /* 떨어지고 난 뒤 노트가 있던 자리: 점선 슬롯 + 가운데 "다시 붙이기" 버튼 */
+  .sn-slot {
+    position: absolute;
+    inset: 0;
+    display: none;
+    place-items: center;
+    border: 1.5px dashed
+      color-mix(
+        in oklab,
+        var(--foreground, var(--sj-color-ink)) 32%,
+        transparent
+      );
+    border-radius: var(--sn-r);
+    background: color-mix(
+      in oklab,
+      var(--foreground, var(--sj-color-ink)) 4%,
+      transparent
+    );
+  }
+  .sn:is([data-peeled], [data-revealed], [data-away]) .sn-slot {
+    display: grid;
+  }
+  .sn:is([data-peeled], [data-away], [data-returning]) {
+    cursor: default;
+  }
+
+  .sn-restick {
+    cursor: pointer;
+    border: 1px solid var(--sj-color-line);
+    border-radius: var(--sj-radius-full);
+    background: var(--paper, var(--sj-color-paper-surface));
+    color: var(--foreground, var(--sj-color-ink));
+    padding: 0.5rem 1rem;
+    font: 700 0.875rem var(--sj-font-heading);
+  }
+  .sn-restick:hover {
+    background: var(--raised, var(--sj-color-paper-raised));
+  }
+
+  .sj-roll-text {
+    display: inline-grid;
+    overflow: hidden;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .sj-roll-text > span {
+    grid-area: 1 / 1;
+    text-align: center;
+    transition:
+      transform 300ms ease-in-out,
+      opacity 300ms ease-in-out;
+  }
+
+  .sj-roll-text__alternate {
+    opacity: 0;
+    transform: translateY(200%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .group:is(:hover, :focus-visible) .sj-roll-text__base {
+      opacity: 0;
+      transform: translateY(-200%);
+    }
+
+    .group:is(:hover, :focus-visible) .sj-roll-text__alternate {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .sj-split-mask {
+    padding-bottom: 0.18em;
+    margin-bottom: -0.18em;
+  }
+}
