@@ -39,8 +39,11 @@ describe("post-MDX retirement boundary", () => {
   it("keeps canonical public/ops routes and required native content contracts", () => {
     const routes = files(resolve("src/app"))
       .filter((path) => /\/(?:page|route)\.tsx?$/.test(path))
-      .map((path) => relative(resolve("src/app"), path));
+      .map((path) =>
+        relative(resolve("src/app"), path).replace(/\([^/]+\)\//g, ""),
+      );
     for (const route of [
+      "page.tsx",
       "blog/page.tsx",
       "blog/[...slug]/page.tsx",
       "ops/articles/page.tsx",
@@ -48,7 +51,10 @@ describe("post-MDX retirement boundary", () => {
       "rss.xml/route.ts",
       "llms.txt/route.ts",
     ])
-      expect(routes).toContain(route);
+      expect(
+        routes.filter((entry) => entry === route),
+        route,
+      ).toHaveLength(1);
     expect(readFileSync(resolve("package.json"), "utf8")).toContain(
       "@giscus/react",
     );

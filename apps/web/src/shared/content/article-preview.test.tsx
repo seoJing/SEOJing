@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import BlogPostPage from "@/app/blog/[...slug]/page";
+import BlogPostPage from "@/app/(site)/blog/[...slug]/page";
 import { OpsArticleEditor } from "@/widgets/ops-articles/OpsArticleEditor";
 import { loadContent } from "@/shared/config";
 
