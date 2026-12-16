@@ -1,0 +1,39 @@
+:where(.resume-site) .hero {
+  position: relative;
+  height: 54svh;
+  min-height: 20rem;
+}
+
+:where(.resume-site) .hero-wall {
+  position: relative;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:where(.resume-site) .hero-wall[data-hero-ready] {
+  /* Vertical swipes scroll the page; pointercancel returns the note home. */
+  touch-action: pan-y pinch-zoom;
+}
+
+:where(.resume-site) .hero-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+:where(.resume-site) .hero-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--foreground, currentColor);
+  font-size: clamp(2rem, 12vw, 8rem);
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
+:where(.resume-site) .hero-wall[data-hero-ready] .hero-fallback {
+  display: none;
+}
