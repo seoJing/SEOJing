@@ -24,6 +24,7 @@ vi.mock("@/shared/config", () => ({
 }));
 
 import sitemap from "@/app/sitemap";
+import { projects } from "@/features/resume/content/site";
 import { GET as rss } from "@/app/rss.xml/route";
 import { GET as llms } from "@/app/llms.txt/route";
 
@@ -44,6 +45,8 @@ describe("post-MDX retirement boundary", () => {
       );
     for (const route of [
       "page.tsx",
+      "projects/[id]/page.tsx",
+      "projects/2/page.tsx",
       "blog/page.tsx",
       "blog/[...slug]/page.tsx",
       "ops/articles/page.tsx",
@@ -60,17 +63,23 @@ describe("post-MDX retirement boundary", () => {
     );
   });
 
-  it("keeps every existing page, including blog details, under the site shell", () => {
+  it("limits the resume shell to the home and project routes", () => {
     const app = resolve("src/app");
     const group = resolve(app, "(site)");
     expect(existsSync(resolve(group, "layout.tsx"))).toBe(true);
     expect(existsSync(resolve(group, "blog/[...slug]/page.tsx"))).toBe(true);
+    expect(existsSync(resolve(app, "(resume)/layout.tsx"))).toBe(true);
     expect(
       files(app)
         .filter((path) => /\/(?:page|not-found|error)\.tsx$/.test(path))
         .map((path) => relative(app, path))
-        .filter((path) => !path.startsWith("(site)/")),
-    ).toEqual([]);
+        .filter((path) => !path.startsWith("(site)/"))
+        .sort(),
+    ).toEqual([
+      "(resume)/page.tsx",
+      "(resume)/projects/2/page.tsx",
+      "(resume)/projects/[id]/page.tsx",
+    ]);
   });
 
   it("has no active MDX source, generated bundle, review UI, or authoring tool", () => {
@@ -117,6 +126,10 @@ describe("post-MDX retirement boundary", () => {
     for (const entry of retainedEntries)
       expect(urls).toContain("https://seojing.com/blog" + entry.path);
     expect(urls).toContain("https://seojing.com/blog");
+    for (const { id } of projects) {
+      expect(urls).toContain(`https://seojing.com/projects/${id}`);
+    }
+    expect(urls).not.toContain("https://seojing.com/projects/2");
     expect((await (await rss()).text()).match(/<item>/g)).toHaveLength(50);
     expect(await (await llms()).text()).toContain("https://seojing.com/blog/");
   });

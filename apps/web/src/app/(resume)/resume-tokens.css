@@ -1,0 +1,22 @@
+@custom-variant can-hover (@media (hover: hover) and (pointer: fine));
+@custom-variant resume-dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-app-bg: var(--background);
+  --color-app-fg: var(--foreground);
+  --color-app-primary: var(--primary);
+  --color-app-accent: var(--accent);
+  --color-resume-paper: var(--paper);
+  --color-resume-raised: var(--raised);
+
+  /* 포스트잇 오렌지: 이미지 자리, 칩, 카드 톤에 사용 */
+  --color-note-1: var(--note-1);
+  --color-note-2: var(--note-2);
+  --color-note-3: var(--note-3);
+  --color-note-4: var(--note-4);
+  --color-note-5: var(--note-5);
+
+  --shadow-resume-paper: 0 18px 56px rgba(47, 40, 28, 0.12);
+  --breakpoint-3xl: 120rem;
+  --animate-marquee: marquee 40s linear infinite;
+}

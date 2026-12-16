@@ -1,0 +1,187 @@
+/* ───────── Design tokens ─────────
+   컨셉을 바꿀 때는 이 블록과 아래 @theme만 수정하면 됩니다. */
+.resume-site {
+  --background: #f0eee9; /* Cloud Dancer */
+  --foreground: #25231f; /* Ink */
+  --primary: oklch(0.55 0.17 45); /* 오렌지 (텍스트/강조용으로 어둡게) */
+  --accent: #e5242f; /* 제목 끝 빨간 점 */
+  --paper: #fffdf8;
+  --raised: #fbf6ea;
+  --grid-line: rgb(40 22 6 / 0.1);
+  /* The fixed resume header uses Tailwind's h-16 at every breakpoint. */
+  --resume-header-height: calc(var(--spacing) * 16);
+
+  /* 포스트잇 오렌지 5단계 (밝은 살구 → 진한 주황) */
+  --note-1: oklch(0.93 0.07 75);
+  --note-2: oklch(0.88 0.11 68);
+  --note-3: oklch(0.82 0.15 60);
+  --note-4: oklch(0.76 0.17 54);
+  --note-5: oklch(0.7 0.18 48);
+}
+.dark .resume-site {
+  --background: #1a1916; /* Paper Dark */
+  --foreground: #ece8de;
+  --primary: oklch(0.78 0.15 60);
+  --accent: #ff5a62;
+  --paper: #24221e;
+  --raised: #2b2923;
+  --grid-line: rgb(255 255 255 / 0.06);
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes carousel-title-in {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+html.lenis:has(.resume-site),
+html.lenis:has(.resume-site) body {
+  height: auto;
+}
+.lenis.lenis-smooth:has(.resume-site) {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped:has(.resume-site) {
+  overflow: clip;
+}
+html.is-loading:has(.resume-site) {
+  overflow: hidden;
+}
+
+.resume-site {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+.resume-site :is(h1, h2, h3, .font-heading) {
+  letter-spacing: -0.025em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resume-site *,
+  .resume-site *::before,
+  .resume-site *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+:where(.resume-site) #profile-contents {
+  scroll-margin-top: calc(var(--resume-header-height) + 0.5rem);
+}
+:where(.resume-site) :is(#projects, #cases) {
+  /* Leave room for Reveal's 48px initial translation and a visible gap. */
+  scroll-margin-top: calc(var(--resume-header-height) + 48px + 0.5rem);
+}
+/* Align the note grid with the profile and project section edges. */
+:where(.resume-site) .resume-content-width {
+  width: calc(100% - 2 * var(--resume-gutter));
+  max-width: 111rem;
+  margin-inline: auto;
+}
+:where(.resume-site) {
+  --resume-gutter: 1.25rem;
+}
+@media (min-width: 48rem) {
+  :where(.resume-site) {
+    --resume-gutter: 1.875rem;
+  }
+}
+@media (min-width: 64rem) {
+  :where(.resume-site) {
+    --resume-gutter: 4.5rem;
+  }
+}
+
+.resume-site ::selection,
+.resume-site .contact-note__address::selection {
+  background-color: var(--primary);
+  color: var(--background);
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .resume-site {
+    cursor:
+      url("/resume/cursor.svg") 3 2,
+      default;
+  }
+
+  .resume-site
+    :where(
+      p,
+      h1,
+      h2,
+      h3,
+      h4,
+      pre,
+      li,
+      textarea,
+      input:not([type]),
+      input:is(
+        [type="text"],
+        [type="email"],
+        [type="search"],
+        [type="password"],
+        [type="tel"],
+        [type="url"]
+      )
+    ):where(:not(:is(a, button, [role="button"]) *)) {
+    cursor:
+      url("/resume/cursor-text.svg") 12 12,
+      text;
+  }
+
+  .resume-site :where(a[href], button, select, summary, [role="button"]) {
+    cursor:
+      url("/resume/cursor-click.svg") 11 3,
+      pointer;
+  }
+
+  .resume-site .sn[data-peelable] {
+    cursor: grab;
+  }
+  .resume-site .sn[data-peelable]:active {
+    cursor: grabbing;
+  }
+
+  .resume-site
+    :is(
+      :disabled,
+      [aria-disabled="true"],
+      [aria-disabled="true"] *,
+      .cursor-not-allowed
+    ) {
+    cursor:
+      url("/resume/cursor-blocked.svg") 12 12,
+      not-allowed;
+  }
+
+  .resume-site :is([aria-busy="true"], [aria-busy="true"] *) {
+    cursor:
+      url("/resume/cursor-wait.svg") 12 12,
+      wait;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .resume-site:has(.resume-cursor-hint) .sn::after {
+    display: none;
+  }
+}
