@@ -1,6 +1,7 @@
 import { absoluteUrl } from "@/shared/config/site";
 import { flattenContentTree, normalizeDate } from "@/shared/seo/content";
 import { getContentTree } from "@/shared/config";
+import { projects } from "@/features/resume/content/site";
 
 export default async function sitemap() {
   const entries = flattenContentTree(await getContentTree());
@@ -27,6 +28,7 @@ export default async function sitemap() {
       changeFrequency: "daily" as const,
       priority: 0.9,
     },
+    ...projects.map(({ id }) => ({ url: absoluteUrl(`/projects/${id}`) })),
     ...posts,
   ];
 }

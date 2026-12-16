@@ -20,6 +20,35 @@ function imageForFrontmatter(frontmatter: ContentFrontmatter) {
   };
 }
 
+export function buildResumeMetadata(
+  title: string,
+  description: string,
+  path: string,
+  type: "website" | "article" = "website",
+): Metadata {
+  const url = absoluteUrl(path);
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description,
+      url,
+      siteName: siteConfig.name,
+      images: [defaultOgImage],
+      locale: siteConfig.locale,
+      type,
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description,
+      images: [siteConfig.logoPath],
+    },
+  };
+}
+
 export function buildSiteMetadata(): Metadata {
   return {
     title: {
