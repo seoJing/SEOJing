@@ -1,0 +1,25 @@
+/* Opt in before hydration only on a first visit that can play the intro. */
+.resume-intro-curtain {
+  visibility: hidden;
+}
+
+.resume-intro-pending .resume-intro-curtain {
+  visibility: visible;
+}
+
+.resume-intro-pending .resume-intro-curtain:not([data-active]) {
+  pointer-events: none;
+  animation: resume-intro-release 0s 3s forwards;
+}
+
+@keyframes resume-intro-release {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resume-intro-curtain {
+    display: none;
+  }
+}
