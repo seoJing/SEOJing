@@ -18,8 +18,11 @@ export const profile = {
   intro:
     "학과에서 쓰던 강의 운영 시스템에는 팀 프로젝트의 협업 과정이 남지 않았습니다. 학생들이 회의 내용과 역할 분담, 과제 진행 상황을 기록할 수 있는 도구를 학교에 먼저 제안했습니다. 적용할 강의를 정하고 팀원을 모아 서비스를 개발했습니다. 팀장과 프론트엔드 파트장을 맡아 4개 분반 수강생 200여 명을 대상으로 한 학기 동안 운영했습니다. 학생과 교수자의 의견을 직접 듣고 서비스를 개선했고, 교수진에게 시연한 뒤 담당 교수와 2027년 심화캡스톤 수업 도입을 확정했습니다.\n수업 중에는 작은 오류 하나로도 학생이 하던 작업과 강의 진행이 멈출 수 있다는 걸 배웠습니다. AI로 작업 속도를 높이더라도 왜 이 코드가 필요한지, 사용자에게 어떤 영향을 주는지는 제가 설명할 수 있어야 한다고 생각합니다.",
   photo: "/resume/portrait.webp",
-  resumePdf: "",
-  typing: "seojing.com/blog",
+  documents: [
+    { label: "이력서", href: "/resume/resume.pdf" },
+    { label: "포트폴리오", href: "/resume/portfolio.pdf" },
+  ],
+  typing: "seojing.com",
   email: "tjwlsrb1021@kyonggi.ac.kr",
   links: [
     { label: "GitHub", href: "https://github.com/seoJing" },
@@ -653,8 +656,7 @@ export const ui = {
     label: { no: "01", a: "about me", b: "profile" },
     srTitle: "Profile",
     photoAria: "서진규 이력서 사진",
-    download: "이력서 PDF 다운로드",
-    downloadPending: "PDF 준비 중",
+    download: "PDF 다운로드",
     careers: "해 온 일",
     awards: "수상 · 활동",
     skills: "기술 스택",

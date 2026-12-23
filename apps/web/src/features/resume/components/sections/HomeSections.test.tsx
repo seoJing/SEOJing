@@ -61,14 +61,22 @@ it("renders repeated and blank profile lines without duplicate React keys", () =
   }
 });
 
+it.each([
+  ["이력서", "resume"],
+  ["포트폴리오", "portfolio"],
+])("downloads the %s PDF with its Korean filename", (label, file) => {
+  render(<Profile />);
+  const link = screen.getByRole("link", { name: `${label} PDF 다운로드` });
+  expect(link).toHaveAttribute("href", `/resume/${file}.pdf`);
+  expect(link).toHaveAttribute("download", `서진규_${label}.pdf`);
+});
+
 it("switches skill categories without losing the icon-name preference", () => {
   render(<Profile />);
   expect(
     screen.getByRole("img", { name: ui.profile.photoAria }),
   ).toHaveAttribute("src", profile.photo);
-  expect(
-    screen.getByRole("button", { name: ui.profile.download }),
-  ).toBeDisabled();
+
   const first = screen.getByRole("tab", { name: skillTabs[0]!.label });
   expect(first).toHaveAttribute("aria-selected", "true");
   const names = screen.getByRole("switch", { name: ui.profile.showNames });
