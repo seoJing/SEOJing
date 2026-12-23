@@ -90,7 +90,24 @@ export function Projects() {
                 className="group relative block aspect-4/3 w-full cursor-none overflow-hidden rounded-[22px] shadow-resume-paper"
               >
                 <div className="h-full w-full transition-transform duration-700 group-hover:scale-105">
-                  <Placeholder label={p.title} tone={idx * 2} />
+                  {p.image ? (
+                    <img
+                      src={p.image.src}
+                      srcSet={p.image.srcSet}
+                      sizes="auto, (min-width: 1280px) 752px, (min-width: 768px) 58vw, 100vw"
+                      width={1600}
+                      height={1200}
+                      alt={p.image.alt}
+                      loading="lazy"
+                      className="size-full bg-resume-paper object-contain"
+                    />
+                  ) : (
+                    <Placeholder
+                      label={p.title}
+                      cover={p.cover}
+                      tone={idx * 2}
+                    />
+                  )}
                 </div>
               </TransitionLink>
             </div>

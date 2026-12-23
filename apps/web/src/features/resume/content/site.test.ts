@@ -26,7 +26,7 @@ describe("portfolio navigation and stack", () => {
     );
     expect(
       cases.filter(({ href }) => href === "/projects/4#blog"),
-    ).toHaveLength(3);
+    ).toHaveLength(4);
     expect(profile.links.map((link) => link.href)).toEqual([
       "https://github.com/seoJing",
       "/blog",
@@ -34,18 +34,32 @@ describe("portfolio navigation and stack", () => {
     ]);
   });
 
-  it("marks only off-site case links as external", () => {
-    const origin = "https://seojing.com";
+  it("keeps the published workflow address and links every case to its project", () => {
+    expect(projects.find(({ id }) => id === "devflow")).toMatchObject({
+      title: "jing-stack",
+      repo: "https://github.com/seoJing/jing-stack",
+    });
     for (const item of cases) {
-      expect(Boolean(item.external), item.id).toBe(
-        new URL(item.href, origin).origin !== origin,
-      );
+      const [path, anchor] = item.href.split("#");
+      const owner = projects.find(({ id }) => `/projects/${id}` === path);
+      expect(owner, item.title).toBeDefined();
+      if (anchor) expect(owner?.parts?.map(({ id }) => id)).toContain(anchor);
+      expect(item.links.length, item.title).toBeGreaterThan(0);
+      for (const [label, url] of item.links) {
+        expect(label).not.toBe("");
+        expect(new URL(url).protocol).toBe("https:");
+      }
     }
   });
 
   it("keeps only selected implementation tools in the profile stack", () => {
     expect(skillTabs.find(({ id }) => id === "frontend")?.items).toEqual(
-      expect.arrayContaining(["TanStack Query", "Vanilla Extract"]),
+      expect.arrayContaining([
+        "TanStack Router",
+        "TanStack Query",
+        "Figma",
+        "Vanilla Extract",
+      ]),
     );
     expect(skillTabs.find(({ id }) => id === "quality")?.items).toContain(
       "MSW",
@@ -68,7 +82,14 @@ describe("portfolio navigation and stack", () => {
       expect(profileStack).not.toContain(library);
     }
     expect(profileStack).toEqual(
-      expect.arrayContaining(["React", "TypeScript", "Next.js", "PostgreSQL"]),
+      expect.arrayContaining([
+        "React",
+        "TypeScript",
+        "Next.js",
+        "D1",
+        "GitHub Actions",
+        "PostgreSQL",
+      ]),
     );
     expect(projects.some(({ stack }) => stack.includes("Jotai"))).toBe(true);
   });

@@ -36,7 +36,9 @@ afterAll(() => {
 it.each([-1, 1.5, Number.NaN, Infinity])(
   "uses the default placeholder color for an unsupported tone (%s)",
   (tone) => {
-    render(<Placeholder label="Project" tone={tone} />);
+    render(
+      <Placeholder label="Project" cover={["Title", "Caption"]} tone={tone} />,
+    );
     expect(screen.getByRole("img")).toHaveClass("bg-note-1");
     expect(screen.getByRole("img")).not.toHaveClass("undefined");
   },
@@ -92,6 +94,42 @@ it("still renders the profile when no skill categories are configured", () => {
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
   } finally {
     skillTabs.push(...tabs);
+  }
+});
+
+it("links each project to its responsive cover", () => {
+  render(<Projects />);
+  const covers = ["01-otp", "02-seojing", "03-clab-members", "04-jing-stack"];
+  const cards = screen.getAllByRole("article");
+  expect(cards).toHaveLength(covers.length);
+  cards.forEach((card, index) => {
+    const image = card.querySelector("a img");
+    const file = `${covers[index]}.webp`;
+    expect(image).toHaveAttribute("src", `/resume/projects/${file}`);
+    expect(image).toHaveAttribute(
+      "srcset",
+      `/resume/projects/800/${file} 800w, /resume/projects/${file} 1600w`,
+    );
+    expect(image).toHaveAccessibleName();
+  });
+});
+
+it("shows a project cover without a draft label until artwork is supplied", () => {
+  const project = projects[0]!;
+  const previous = project.image;
+  try {
+    delete project.image;
+    const { rerender } = render(<Projects />);
+    expect(screen.queryAllByText(/image slot/i)).toHaveLength(0);
+    expect(screen.getByText(project.cover[0])).toBeVisible();
+    project.image = { src: "/resume/otp.webp", alt: "발표 자료와 평가표" };
+    rerender(<Projects />);
+    expect(screen.getByAltText(project.image.alt)).toHaveAttribute(
+      "src",
+      project.image.src,
+    );
+  } finally {
+    project.image = previous;
   }
 });
 

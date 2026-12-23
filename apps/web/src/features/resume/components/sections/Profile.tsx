@@ -164,7 +164,7 @@ export function Profile() {
               className="mb-8 text-[clamp(0.6875rem,3.45vw,1rem)] leading-relaxed text-current/80"
             >
               {profile.intro.split("\n").map((line, index) => (
-                <span key={index} className="block">
+                <span key={index} className="block not-first:mt-3">
                   {line}
                 </span>
               ))}
