@@ -63,8 +63,8 @@ export const awards = [
     href: "https://seojing.com/blog/study/clab-26-1/preclass/level1",
   },
   {
-    period: "2026.05.16",
-    title: "제25회 TOPCIT · 620점",
+    period: "2026.10.10",
+    title: "제26회 TOPCIT · 630점",
     note: "소프트웨어 역량검정",
   },
 ];
