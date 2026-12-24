@@ -35,6 +35,7 @@
   border-radius: 9999px;
   padding: 0.3rem 0.9rem;
   font-size: clamp(0.9375rem, 3.8vw, 1.25rem);
+  white-space: nowrap;
 }
 
 .resume-site .contact-note .sn-slot {
