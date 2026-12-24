@@ -23,7 +23,7 @@ export const profile = {
     { label: "포트폴리오", href: "/resume/portfolio.pdf" },
   ],
   typing: "seojing.com",
-  email: "tjwlsrb1021@kyonggi.ac.kr",
+  email: "tjwlsrb9149@gmail.com",
   links: [
     { label: "GitHub", href: "https://github.com/seoJing" },
     { label: "Blog", href: "/blog" },
