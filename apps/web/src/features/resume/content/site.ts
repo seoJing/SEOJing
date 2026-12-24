@@ -4,7 +4,7 @@
  * - 다국어로 확장할 때는 이 파일을 로케일별(ko/en…)로 나누고 `t()` 가 고르게 하면 됩니다.
  * - `{name}` 같은 자리표시자는 `fmt()` 로 채웁니다.
  *
- * 이력서 콘텐츠. 출처: 서진규_이력서.pdf, 서진규_포트폴리오.pdf (2026-12-23).
+ * 웹 이력서를 기준으로 관리하고 변경 시 해당 다운로드 PDF도 함께 갱신합니다.
  */
 export const profile = {
   name: "서진규",
@@ -61,6 +61,11 @@ export const awards = [
     title: "C-Lab 프론트엔드 스터디 리더",
     note: "사전 진단 문제와 단원별 통과 문제를 설계했습니다. HTML, CSS, JavaScript부터 React까지 단계별 교안을 제작했습니다.",
     href: "https://seojing.com/blog/study/clab-26-1/preclass/level1",
+  },
+  {
+    period: "2026.05.16",
+    title: "제25회 TOPCIT · 620점",
+    note: "소프트웨어 역량검정",
   },
 ];
 
