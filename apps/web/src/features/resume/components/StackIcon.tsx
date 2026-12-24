@@ -4,6 +4,7 @@ import {
   LuBot,
   LuBug,
   LuCircuitBoard,
+  LuDatabase,
   LuFileText,
   LuFlaskConical,
   LuGitFork,
@@ -16,7 +17,10 @@ import {
   LuTheater,
 } from "react-icons/lu";
 import {
+  SiFigma,
+  SiGithubactions,
   SiGsap,
+  SiPython,
   SiOllama,
   SiOpenai,
   SiReactrouter,
@@ -24,6 +28,10 @@ import {
 } from "react-icons/si";
 
 const symbolIcons: Record<string, IconType> = {
+  D1: LuDatabase,
+  Figma: SiFigma,
+  "GitHub Actions": SiGithubactions,
+  Python: SiPython,
   vinext: LuRoute,
   Jotai: LuFlaskConical,
   Zustand: LuPawPrint,
@@ -92,7 +100,7 @@ export function StackRow({
           <StackIcon name={name} className={size} />
           <span
             role="tooltip"
-            className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 translate-y-1 rounded-full bg-app-fg px-3 py-1 text-[13px] font-medium whitespace-nowrap text-app-bg opacity-0 shadow-resume-paper transition-[opacity,transform] duration-200 group-hover:translate-y-0 group-hover:opacity-100"
+            className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 translate-y-1 rounded-full bg-app-fg px-3 py-1 text-[13px] font-medium whitespace-nowrap text-app-bg opacity-0 max-sm:w-max max-sm:max-w-[4.5rem] max-sm:rounded-lg max-sm:px-1 max-sm:text-center max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere] shadow-resume-paper transition-[opacity,transform] duration-200 group-hover:translate-y-0 group-hover:opacity-100"
           >
             {name}
           </span>

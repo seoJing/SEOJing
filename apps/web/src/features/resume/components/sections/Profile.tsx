@@ -14,8 +14,8 @@ import { SectionLabel } from "./SectionLabel";
 
 function ResumePhoto() {
   return (
-    <div className="row-start-1 col-start-2 min-w-0 lg:row-span-2">
-      <div className="aspect-[4/5] overflow-hidden rounded-lg border-4 border-white bg-app-fg/5 shadow-sm">
+    <div className="contents lg:row-span-2 lg:row-start-1 lg:col-start-2 lg:block">
+      <div className="row-start-1 col-start-2 aspect-[4/5] overflow-hidden rounded-lg border-4 border-white bg-app-fg/5 shadow-sm">
         {profile.photo ? (
           <img
             src={profile.photo}
@@ -26,24 +26,18 @@ function ResumePhoto() {
           <span className="sr-only">{ui.profile.photoAria} 준비 중</span>
         )}
       </div>
-      {profile.resumePdf ? (
-        <a
-          href={profile.resumePdf}
-          download
-          className="mt-3 block rounded-md border border-app-fg/30 px-2 py-2 text-center text-xs font-semibold hover:bg-app-fg/10 sm:text-sm"
-        >
-          {ui.profile.download}
-        </a>
-      ) : (
-        <button
-          type="button"
-          disabled
-          title={ui.profile.downloadPending}
-          className="mt-3 w-full cursor-not-allowed rounded-md border border-app-fg/15 px-2 py-2 text-xs font-semibold text-app-fg/50 sm:text-sm"
-        >
-          {ui.profile.download}
-        </button>
-      )}
+      <div className="col-span-2 grid grid-cols-2 gap-2 lg:mt-3 lg:grid-cols-1">
+        {profile.documents.map(({ label, href }) => (
+          <a
+            key={href}
+            href={href}
+            download={`${profile.name}_${label}.pdf`}
+            className="flex min-h-11 items-center justify-center rounded-md border border-app-fg/30 px-1 text-center text-xs font-semibold hover:bg-app-fg/10 sm:text-sm"
+          >
+            {label} {ui.profile.download}
+          </a>
+        ))}
+      </div>
     </div>
   );
 }
@@ -164,7 +158,7 @@ export function Profile() {
               className="mb-8 text-[clamp(0.6875rem,3.45vw,1rem)] leading-relaxed text-current/80"
             >
               {profile.intro.split("\n").map((line, index) => (
-                <span key={index} className="block">
+                <span key={index} className="block not-first:mt-3">
                   {line}
                 </span>
               ))}
