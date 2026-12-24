@@ -303,7 +303,7 @@ export const projects: Project[] = [
     cover: ["더보기 없이", "탭에서 이전 글까지 이어 읽기"],
     image: projectImage(
       "03-clab-members",
-      "C-Lab Members의 모바일 커뮤니티 공지 목록과 하단 탐색 메뉴",
+      "C-Lab Members 홈 화면과 커뮤니티 공지 목록을 나란히 띄운 휴대폰 두 대",
     ),
     summary: "동아리 회원용 모바일 웹앱",
     homeDescription:
