@@ -16,7 +16,7 @@
   --color-note-4: var(--note-4);
   --color-note-5: var(--note-5);
 
-  --shadow-resume-paper: 0 18px 56px rgba(47, 40, 28, 0.12);
+  --shadow-resume-paper: var(--sj-shadow-md);
   --breakpoint-3xl: 120rem;
   --animate-marquee: marquee 40s linear infinite;
 }

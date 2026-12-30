@@ -1,5 +1,6 @@
 import { isOpsAuthorized } from "../../../../../worker/ops-access";
 import {
+  compactPublicArticle,
   deletePublicArticle,
   putPublicArticle,
   readPublicArticle,
@@ -91,14 +92,20 @@ type AdminArticlePayload = {
   };
 };
 
-type PublicArticlePayload = {
-  slug?: string;
-  title?: string;
-  description?: string | null;
-  updatedAt?: string;
-  publishedAt?: string | null;
-  body?: { html?: string };
-};
+// The editor renders only the backend's public projection. Raw fields are for editing.
+// Old source text is needed solely by the read-only migration fallback.
+function editorArticle(article: AdminArticlePayload["article"]) {
+  if (!article) return;
+  const result = { ...article };
+  delete result.renderedHtml;
+  delete result.previewRenderedHtml;
+  if (result.sourceFormat === "DOCUMENT" || result.sourceFormat === "BLOCKS")
+    delete result.sourceText;
+  if (result.sourceFormat === "DOCUMENT") delete result.blocks;
+  if (result.preview?.body?.document)
+    result.preview = compactPublicArticle(result.preview);
+  return result;
+}
 
 export async function GET(request: Request): Promise<Response> {
   const access = await verifyOpsAccess(request);
@@ -141,21 +148,11 @@ export async function GET(request: Request): Promise<Response> {
   const config = readBackendConfig();
   if (!config.ok) return jsonResponse(config.status, config.body);
 
-  const [editor, publicReadback] = await Promise.all([
-    fetchBackendJson<AdminArticlePayload>(
-      config.origin,
-      `/admin/articles/${encodeURIComponent(slug)}/editor`,
-      {
-        method: "GET",
-        adminToken: config.adminToken,
-      },
-    ),
-    fetchBackendJson<PublicArticlePayload>(
-      config.origin,
-      `/articles/${encodeURIComponent(slug)}`,
-      { method: "GET" },
-    ),
-  ]);
+  const editor = await fetchBackendJson<AdminArticlePayload>(
+    config.origin,
+    "/admin/articles/" + encodeURIComponent(slug) + "/editor",
+    { method: "GET", adminToken: config.adminToken },
+  );
 
   if (!editor.ok) {
     return jsonResponse(editor.status, {
@@ -167,18 +164,8 @@ export async function GET(request: Request): Promise<Response> {
 
   return jsonResponse(200, {
     ok: true,
-    article: editor.data.article,
+    article: editorArticle(editor.data.article),
     editor: editor.data.editor,
-    publicReadback: publicReadback.ok
-      ? {
-          status: publicReadback.status,
-          title: publicReadback.data.title,
-          updatedAt: publicReadback.data.updatedAt,
-          publishedAt: publicReadback.data.publishedAt,
-          htmlLength: publicReadback.data.body?.html?.length ?? 0,
-          html: publicReadback.data.body?.html ?? "",
-        }
-      : { status: publicReadback.status, missing: true },
   });
 }
 
@@ -232,7 +219,12 @@ export async function POST(request: Request): Promise<Response> {
       ),
     });
     return result.ok
-      ? jsonResponse(200, { ok: true, preview: result.data.preview })
+      ? jsonResponse(200, {
+          ok: true,
+          preview: result.data.preview?.body?.document
+            ? compactPublicArticle(result.data.preview)
+            : result.data.preview,
+        })
       : jsonResponse(result.status, {
           ok: false,
           error: result.error ?? "backend_preview_failed",
@@ -294,7 +286,7 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse(action === "createDocument" ? 201 : 200, {
       ok: true,
       action,
-      article: result.data.article,
+      article: editorArticle(result.data.article),
     });
   }
 

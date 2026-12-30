@@ -7,6 +7,8 @@ import { cases, fmt, projects, ui } from "@/features/resume/content/site";
 import { buildResumeMetadata } from "@/shared/seo/metadata";
 import { ProjectCases } from "./ProjectCases";
 
+type ProjectPageProps = { params: Promise<{ id: string }> };
+
 function Highlights({ items }: { items: string[] }) {
   return (
     <ul className="flex flex-col gap-2">
@@ -29,7 +31,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({
   params,
-}: PageProps<"/projects/[id]">): Promise<Metadata> {
+}: ProjectPageProps): Promise<Metadata> {
   const { id } = await params;
   const p = projects.find((x) => x.id === id);
   if (!p) return { title: ui.meta.projectFallback, robots: { index: false } };
@@ -42,9 +44,7 @@ export async function generateMetadata({
   );
 }
 
-export default async function ProjectPage({
-  params,
-}: PageProps<"/projects/[id]">) {
+export default async function ProjectPage({ params }: ProjectPageProps) {
   const { id } = await params;
   const idx = projects.findIndex((x) => x.id === id);
   const p = projects[idx];
@@ -59,11 +59,11 @@ export default async function ProjectPage({
       <TransitionLink
         href="/#projects"
         label={ui.transition.projects}
-        className="text-[13px] text-app-fg/70 hover:text-app-primary md:text-sm md:text-app-fg/60"
+        className="text-[13px] text-(--sj-color-ink-muted) hover:text-app-primary md:text-sm"
       >
         {ui.projectPage.back}
       </TransitionLink>
-      <p className="mt-6 font-mono text-xs text-app-fg/70 md:mt-10 md:text-sm md:text-app-fg/60">
+      <p className="mt-6 font-mono text-xs text-(--sj-color-ink-muted) md:mt-10 md:text-sm">
         {p.category} · {p.period}
       </p>
       <h1 className="mt-2 font-heading text-4xl font-extrabold md:text-7xl">
@@ -127,15 +127,25 @@ export default async function ProjectPage({
               <p className="leading-relaxed">{part.description}</p>
               <Highlights items={part.highlights} />
               <StackRow stack={part.stack} size="size-8 md:size-10" />
-              {part.demo && (
-                <TransitionLink
-                  href={part.demo}
-                  label={part.title}
-                  className="inline-block text-sm font-semibold text-app-primary underline underline-offset-4"
-                >
-                  {part.id === "blog" ? "기술 블로그 보기" : "웹 이력서 보기"}
-                </TransitionLink>
-              )}
+              <div className="flex flex-wrap gap-5">
+                {part.demo && (
+                  <TransitionLink
+                    href={part.demo}
+                    label={part.title}
+                    className="inline-block text-sm font-semibold text-app-primary underline underline-offset-4"
+                  >
+                    {part.id === "blog" ? "기술 블로그 보기" : "웹 이력서 보기"}
+                  </TransitionLink>
+                )}
+                {part.id === "resume" && (
+                  <a
+                    className="inline-block text-sm font-semibold text-app-primary underline underline-offset-4"
+                    href="/design-system"
+                  >
+                    Paper 디자인 시스템 보기
+                  </a>
+                )}
+              </div>
             </section>
           ))}
         </>

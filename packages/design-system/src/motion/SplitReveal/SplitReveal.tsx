@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { gsap, prefersReducedMotion, SplitText, useGSAP } from "../gsap";
+import { gsap, prefersReducedMotion, SplitText, useGSAP } from "../gsap.js";
 
 /** 제목을 줄 단위로 쪼개 마스크 아래에서 올라오게 합니다 (스크롤 진입 시 1회). */
 export function SplitReveal({

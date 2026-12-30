@@ -3,11 +3,10 @@ import {
   getReadPosts,
   markAsRead,
   updateReadProgress,
-  collectHrefs,
-  getSubTree,
-  buildDescriptionMap,
+  continueHref,
+  clearReadPosts,
+  toggleSaved,
 } from "./recently-read.utils";
-import type { ContentNode } from "@app/utils";
 
 const STORAGE_KEY = "seojing-read-posts";
 
@@ -115,7 +114,7 @@ describe("updateReadProgress", () => {
     updateReadProgress("/blog/a", 75);
     const posts = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
     expect(posts[0].progress).toBe(75);
-    expect(previousSnapshot[0].progress).toBe(10);
+    expect(previousSnapshot[0]!.progress).toBe(10);
     expect(getReadPosts()).not.toBe(previousSnapshot);
   });
 
@@ -143,89 +142,48 @@ describe("updateReadProgress", () => {
   });
 });
 
-// ─── 순수 트리 유틸 함수 ─────────────────────────────────────────────
-
-const sampleTree: ContentNode[] = [
-  {
-    name: "study",
-    type: "folder",
-    path: "/study",
-    children: [
-      {
-        name: "react",
-        type: "file",
-        path: "/study/react",
-        extension: "post",
-        frontmatter: {
-          title: "React",
-          description: "Learn React",
-          date: "2024-01-01",
-          tags: ["react"],
-        },
-      },
-    ],
-  },
-  {
-    name: "intro.md",
-    type: "file",
-    path: "/intro",
-    extension: "md",
-    frontmatter: {
-      title: "Intro",
-      description: "Introduction",
-      date: "2024-02-01",
-      tags: [],
-    },
-  },
-];
-
-describe("collectHrefs", () => {
-  it("collects hrefs from files with frontmatter", () => {
-    const hrefs = collectHrefs(sampleTree);
-    expect(hrefs.has("/blog/study/react")).toBe(true);
-    expect(hrefs.has("/blog/intro")).toBe(true);
-  });
-
-  it("skips files without frontmatter", () => {
-    const nodes: ContentNode[] = [
-      { name: "raw.txt", type: "file", path: "/raw.txt", extension: "txt" },
-    ];
-    expect(collectHrefs(nodes).size).toBe(0);
-  });
-
-  it("returns empty set for empty input", () => {
-    expect(collectHrefs([]).size).toBe(0);
-  });
+it("ignores corrupt history, including a repeated invalid snapshot", () => {
+  localStorage.setItem(STORAGE_KEY, "{}");
+  expect(getReadPosts()).toEqual([]);
+  localStorage.setItem(STORAGE_KEY, "[");
+  expect(getReadPosts()).toEqual([]);
+  expect(getReadPosts()).toEqual([]);
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify([{ href: "javascript:bad", title: "x", readAt: 1 }]),
+  );
+  expect(getReadPosts()).toEqual([]);
 });
 
-describe("getSubTree", () => {
-  it("returns full tree for '/'", () => {
-    expect(getSubTree(sampleTree, "/")).toBe(sampleTree);
-  });
-
-  it("returns full tree for empty string", () => {
-    expect(getSubTree(sampleTree, "")).toBe(sampleTree);
-  });
-
-  it("returns children of a folder path", () => {
-    const sub = getSubTree(sampleTree, "/study");
-    expect(sub).toHaveLength(1);
-    expect(sub[0]!.name).toBe("react");
-  });
-
-  it("returns empty for non-existent path", () => {
-    expect(getSubTree(sampleTree, "/nope")).toEqual([]);
-  });
+it("preserves a reading anchor until readers advance and separates bookmarks", () => {
+  localStorage.clear();
+  const href = "/blog/slug";
+  markAsRead(href, "제목");
+  updateReadProgress(href, 40, "헤딩-1");
+  updateReadProgress(href, 30, "다른-절");
+  markAsRead(href, "수정 제목");
+  const record = getReadPosts()[0]!;
+  expect(continueHref(record)).toBe(href + "#" + encodeURIComponent("헤딩-1"));
+  expect(continueHref({ ...record, anchor: undefined })).toBe(
+    href + "?resume=40",
+  );
+  updateReadProgress(href, 101);
+  expect(continueHref(getReadPosts()[0]!)).toBe(href);
+  expect(toggleSaved(href)).toBe(true);
+  expect(clearReadPosts()).toBe(true);
+  expect(getReadPosts()).toEqual([]);
+  expect(localStorage.getItem("seojing-saved-posts")).toContain(href);
+  toggleSaved(href);
+  expect(localStorage.getItem("seojing-saved-posts")).toBe("[]");
 });
 
-describe("buildDescriptionMap", () => {
-  it("maps href to description", () => {
-    const map = buildDescriptionMap(sampleTree);
-    expect(map.get("/blog/study/react")).toBe("Learn React");
-    expect(map.get("/blog/intro")).toBe("Introduction");
+it("returns failure for disabled storage", () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("blocked");
   });
-
-  it("returns empty map for empty input", () => {
-    expect(buildDescriptionMap([]).size).toBe(0);
-  });
+  try {
+    expect(toggleSaved("/blog/read")).toBe(false);
+  } finally {
+    vi.restoreAllMocks();
+  }
 });

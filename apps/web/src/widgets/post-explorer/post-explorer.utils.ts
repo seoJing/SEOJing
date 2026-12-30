@@ -1,32 +1,10 @@
 import type { ContentNode } from "@app/utils";
-import type { ExplorerItem } from "@app/ui";
+import type { ExplorerItem } from "@app/ui/file-explorer";
 
-/** 트리에서 특정 경로의 아이템 목록을 반환 */
-export function getItemsForPath(
-  tree: ContentNode[],
-  targetPath: string,
-): ContentNode[] {
-  if (targetPath === "/" || targetPath === "") return tree;
-
-  const segments = targetPath.replace(/^\//, "").split("/");
-  let current = tree;
-
-  for (const segment of segments) {
-    const folder = current.find(
-      (node) => node.type === "folder" && node.name === segment,
-    );
-    if (!folder?.children) return [];
-    current = folder.children;
-  }
-
-  return current;
-}
+export { getItemsForPath } from "@app/utils";
 
 /** ContentNode[]를 ExplorerItem[]로 변환 */
-export function toExplorerItems(
-  nodes: ContentNode[],
-  visitedHrefs: Set<string>,
-): ExplorerItem[] {
+export function toExplorerItems(nodes: ContentNode[]): ExplorerItem[] {
   return nodes.map((node) => {
     if (node.type === "folder") {
       return {
@@ -35,15 +13,22 @@ export function toExplorerItems(
         itemCount: node.itemCount,
       };
     }
-    const href = "/blog" + node.path;
     return {
       type: "file" as const,
       name: node.frontmatter?.title ?? node.name,
       extension: node.extension ?? "",
       kind: node.kind,
-      href,
-      date: node.frontmatter?.date,
-      visited: visitedHrefs.has(href),
+      href: "/blog" + node.path,
     };
   });
+}
+
+/** 열람 기록은 서버에서 내려온 폴더와 탐색 중 불러온 폴더에 동일하게 적용한다. */
+export function markVisited(
+  items: ExplorerItem[],
+  visited: Set<string>,
+): ExplorerItem[] {
+  return items.map((item) =>
+    item.type === "file" ? { ...item, visited: visited.has(item.href) } : item,
+  );
 }

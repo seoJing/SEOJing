@@ -33,9 +33,10 @@ export function FileExplorerToolbar({
       {/* 현재 경로 표시 */}
       {showPathBar && (
         <div
+          aria-live="polite"
           className={cn(
-            "px-4 py-2 font-mono",
-            "text-gray-500 dark:text-gray-400",
+            "px-4 py-2 font-mono wrap-anywhere",
+            "text-(--sj-color-ink-muted)",
             "bg-gray-50 dark:bg-gray-900/50",
             size === "sm" ? "text-xs" : "text-sm",
           )}

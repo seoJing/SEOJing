@@ -1,3 +1,4 @@
+import { BackendArticleBlocksContent } from "./article-body";
 import { renderToStaticMarkup } from "react-dom/server";
 import { env as cloudflareEnv } from "cloudflare:workers";
 import type { ReactNode } from "react";
@@ -13,7 +14,7 @@ type MockArticleQuizItemProps = {
 };
 type MockCodeBlockProps = { language?: string; children: ReactNode };
 
-vi.mock("@app/ui", async () => {
+vi.mock("@app/ui/article", async () => {
   const React = await import("react");
   return {
     ArticleImage: ({ src, alt, caption }: MockArticleImageProps) =>
@@ -223,8 +224,9 @@ describe("backend article content adapter", () => {
         },
       },
     });
-    const Component = content.compiled.default;
-    const markup = renderToStaticMarkup(<Component />);
+    const markup = renderToStaticMarkup(
+      <BackendArticleBlocksContent article={content.article} />,
+    );
     expect(markup).toContain("<strong>중요</strong>");
     expect(markup).toContain("text-align:right");
     expect(markup).toContain("첫째?");
@@ -421,10 +423,11 @@ describe("backend article content adapter", () => {
         },
       },
     });
-    const Component = content.compiled.default;
-    const markup = renderToStaticMarkup(<Component />);
+    const markup = renderToStaticMarkup(
+      <BackendArticleBlocksContent article={content.article} />,
+    );
     expect(markup).toContain("data-backend-article-document");
-    expect(markup).toContain('<h1 id="main-title-0">Main title</h1>');
+    expect(markup).toContain('<h2 id="main-title-0">Main title</h2>');
     expect(markup).toContain('<ol start="3">');
     expect(markup).toContain("mailto:hello@example.com");
     expect(markup).not.toContain('href="javascript:');
@@ -488,8 +491,9 @@ describe("backend article content adapter", () => {
         ],
       },
     });
-    const Component = content.compiled.default;
-    const markup = renderToStaticMarkup(<Component />);
+    const markup = renderToStaticMarkup(
+      <BackendArticleBlocksContent article={content.article} />,
+    );
     expect(markup).toContain("<strong>Title</strong>");
     expect(markup).toContain("<em>one</em>");
     expect(markup).toContain("<code>value</code>");
@@ -498,7 +502,6 @@ describe("backend article content adapter", () => {
 
   it("maps public article API payload to SEOJing content data", () => {
     const content = toBackendArticleContentData(article);
-    const Component = content.compiled.default;
 
     expect(content.frontmatter).toMatchObject({
       title: "백엔드 스터디 Day 1",
@@ -507,7 +510,9 @@ describe("backend article content adapter", () => {
       tags: [],
     });
     expect(content.source).toContain("API 본문입니다.");
-    const markup = renderToStaticMarkup(<Component />);
+    const markup = renderToStaticMarkup(
+      <BackendArticleBlocksContent article={content.article} />,
+    );
     expect(markup).toContain("data-backend-article-blocks");
     expect(markup).toContain("API 본문입니다.");
     expect(markup).toContain("article-prose");
@@ -562,8 +567,9 @@ describe("backend article content adapter", () => {
         ],
       },
     });
-    const Component = content.compiled.default;
-    const markup = renderToStaticMarkup(<Component />);
+    const markup = renderToStaticMarkup(
+      <BackendArticleBlocksContent article={content.article} />,
+    );
 
     expect(markup).toContain("data-code-block");
     expect(markup).toContain('data-language="ts"');
@@ -628,8 +634,9 @@ describe("backend article content adapter", () => {
         ],
       },
     });
-    const Component = content.compiled.default;
-    const markup = renderToStaticMarkup(<Component />);
+    const markup = renderToStaticMarkup(
+      <BackendArticleBlocksContent article={content.article} />,
+    );
 
     expect(markup).toContain("예상 읽기 시간: 12분<br/>");
     expect(markup).toContain("출력은 <code>local</code>이고 ");
@@ -740,8 +747,9 @@ describe("backend article content adapter", () => {
       },
     });
 
-    const Component = content.compiled.default;
-    const markup = renderToStaticMarkup(<Component />);
+    const markup = renderToStaticMarkup(
+      <BackendArticleBlocksContent article={content.article} />,
+    );
 
     expect(markup).toContain("<h2>10주차 학습 자료</h2>");
     expect(markup).toContain("<strong>학습 챕터:</strong>");
@@ -770,8 +778,9 @@ describe("backend article content adapter", () => {
         blocks: [],
       },
     });
-    const Component = content.compiled.default;
-    const markup = renderToStaticMarkup(<Component />);
+    const markup = renderToStaticMarkup(
+      <BackendArticleBlocksContent article={content.article} />,
+    );
 
     expect(markup).toContain("data-backend-article-html");
     expect(markup).toContain("backend-article-html");
@@ -864,8 +873,9 @@ describe("backend article content adapter", () => {
         ],
       },
     });
-    const Component = content.compiled.default;
-    const markup = renderToStaticMarkup(<Component />);
+    const markup = renderToStaticMarkup(
+      <BackendArticleBlocksContent article={content.article} />,
+    );
 
     expect(markup).toContain("<h2>기본 heading</h2>");
     expect(markup).toContain("<h6>깊은 heading</h6>");

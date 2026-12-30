@@ -1,3 +1,4 @@
+import { BackendArticleBlocksContent } from "./article-body";
 import {
   cleanup,
   fireEvent,
@@ -52,8 +53,12 @@ describe("CMS article outline", () => {
       },
       { id: "마무리-5", text: "마무리", children: [] },
     ]);
-    const Body = data.compiled.default;
-    const html = renderToStaticMarkup(<Body />);
+    const html = renderToStaticMarkup(
+      <BackendArticleBlocksContent article={data.article} />,
+    );
+    expect(html).not.toContain("<h1");
+    expect(html).toContain('<h2 id="흐름-1">흐름</h2>');
+    expect(html).toContain('<h3 id="반복-2">반복</h3>');
     for (const group of data.outline) {
       for (const item of [group, ...group.children]) {
         expect(html).toContain(`id="${item.id}"`);
@@ -89,8 +94,9 @@ describe("CMS article outline", () => {
     expect(data.outline).toEqual([
       { id: "실험-0", text: "실험", children: [] },
     ]);
-    const Body = data.compiled.default;
-    const html = renderToStaticMarkup(<Body />);
+    const html = renderToStaticMarkup(
+      <BackendArticleBlocksContent article={data.article} />,
+    );
     expect(html).toContain('<h6 id="잘못된-단계-1">잘못된 단계</h6>');
     expect(html).toContain('<h6 id="단계-없음-2">단계 없음</h6>');
   });
@@ -110,18 +116,20 @@ describe("current outline link", () => {
       .spyOn(Element.prototype, "scrollTop", "get")
       .mockReturnValue(100);
     render(
-      <>
-        <h2 id="first" style={{ scrollMarginTop: "96px" }}>
-          첫 절
-        </h2>
-        <h2 id="last">마지막 절</h2>
+      <div className="journal-reader">
+        <article data-article-surface>
+          <h2 id="first" style={{ scrollMarginTop: "96px" }}>
+            첫 절
+          </h2>
+          <h2 id="last">마지막 절</h2>
+        </article>
         <ArticleOutline
           groups={[
             { id: "first", text: "첫 절", children: [] },
             { id: "last", text: "마지막 절", children: [] },
           ]}
         />
-      </>,
+      </div>,
     );
     vi.spyOn(
       screen.getByRole("heading", { name: "마지막 절" }),

@@ -14,8 +14,9 @@ function imageForFrontmatter(frontmatter: ContentFrontmatter) {
   if (!frontmatter.cover?.src) return defaultOgImage;
   return {
     url: frontmatter.cover.src,
-    width: 1200,
-    height: 1200,
+    ...(frontmatter.cover.src.startsWith("/images/editorial/")
+      ? { width: 1200, height: 800 }
+      : {}),
     alt: frontmatter.cover.alt || frontmatter.title,
   };
 }
@@ -84,48 +85,33 @@ export function buildSiteMetadata(): Metadata {
   };
 }
 
-export function buildBlogIndexMetadata(): Metadata {
-  const title = "블로그";
-  const description =
-    "SEOJing의 프론트엔드, 백엔드 스터디, 오케이징 운영 기록을 모아 보는 블로그입니다.";
-  const url = absoluteUrl("/blog");
-
+export function buildArchiveMetadata(
+  slug: string[],
+  options: {
+    label?: string;
+    page?: number;
+    search?: string;
+    noindex?: boolean;
+  } = {},
+): Metadata {
+  const base = slug.length ? folderTitle(slug) + " 글 목록" : "기술 블로그";
+  const title =
+    (options.label ?? base) +
+    (options.page && options.page > 1 ? " · " + options.page + "페이지" : "");
+  const description = slug.length
+    ? "서진규의 기술 블로그에서 " + folderTitle(slug) + " 관련 글을 모았습니다."
+    : "웹 성능, 접근성, 협업 도구와 AI를 다룹니다. 프론트엔드 개발자 서진규가 서비스를 만들고 운영한 과정을 기록합니다.";
+  const url =
+    (slug.length ? blogUrl(slug) : absoluteUrl("/blog")) +
+    (options.search ?? "");
   return {
     title,
     description,
+    ...(options.noindex && { robots: { index: false, follow: true } }),
     alternates: {
       canonical: url,
-      types: {
-        "application/rss+xml": absoluteUrl(siteConfig.rssPath),
-      },
+      types: { "application/rss+xml": absoluteUrl(siteConfig.rssPath) },
     },
-    openGraph: {
-      title,
-      description,
-      url,
-      siteName: siteConfig.name,
-      images: [defaultOgImage],
-      locale: siteConfig.locale,
-      type: "website",
-    },
-    twitter: {
-      card: "summary",
-      title,
-      description,
-      images: [siteConfig.logoPath],
-    },
-  };
-}
-
-export function buildFolderMetadata(slug: string[]): Metadata {
-  const title = `${folderTitle(slug)} 글 목록`;
-  const description = `SEOJing 블로그의 ${folderTitle(slug)} 카테고리 글 목록입니다.`;
-  const url = blogUrl(slug);
-
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
     openGraph: {
       title,
       description,
@@ -167,6 +153,7 @@ export function buildArticleMetadata(
       locale: siteConfig.locale,
       type: "article",
       publishedTime: frontmatter.date,
+      ...(frontmatter.updated && { modifiedTime: frontmatter.updated }),
       authors: [siteConfig.author.name],
       images: [articleImage],
     },

@@ -78,7 +78,7 @@ describe("analytics ingestion MVP", () => {
 
     const lines = (await readFile(jsonlPath, "utf8")).trim().split("\n");
     expect(lines).toHaveLength(1);
-    const row = JSON.parse(lines[0]);
+    const row = JSON.parse(lines[0]!);
     expect(row.request_id).toBe("req-valid-001");
     expect(row.received_at).toBe("2026-06-08T04:00:01.000Z");
     expect(row.event.event_type).toBe("post_view");

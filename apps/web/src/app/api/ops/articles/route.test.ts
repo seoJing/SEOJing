@@ -5,7 +5,10 @@ const snapshot = vi.hoisted(() => ({
   remove: vi.fn(async () => {}),
   read: vi.fn(async (): Promise<unknown> => null),
 }));
-vi.mock("@/shared/content/public-article-store", () => ({
+vi.mock("@/shared/content/public-article-store", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/shared/content/public-article-store")
+  >()),
   putPublicArticle: snapshot.put,
   deletePublicArticle: snapshot.remove,
   readPublicArticle: snapshot.read,
@@ -14,6 +17,61 @@ vi.mock("@/shared/content/public-article-store", () => ({
 import { GET, POST } from "./route";
 
 describe("/api/ops/articles", () => {
+  it("reads one editor payload and omits redundant HTML and the legacy public readback", async () => {
+    configureBackend();
+    const document = { type: "doc", content: [{ type: "paragraph" }] };
+    const preview = {
+      slug: "cms/post",
+      body: { document, html: "old", blocks: [{}] },
+    };
+    const responseBody = {
+      article: {
+        slug: "cms/post",
+        sourceFormat: "DOCUMENT",
+        sourceText: "private",
+        renderedHtml: "html",
+        previewRenderedHtml: "html",
+        blocks: [{}],
+        document,
+        preview,
+      },
+    };
+    const spy = vi.fn(async () => Response.json(responseBody));
+    vi.stubGlobal("fetch", spy);
+    const response = await GET(
+      new Request("http://localhost/api/ops/articles?slug=cms%2Fpost"),
+    );
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith(
+      "http://127.0.0.1:4027/admin/articles/cms%2Fpost/editor",
+      expect.objectContaining({ method: "GET" }),
+    );
+    expect(await response.json()).toEqual({
+      ok: true,
+      article: {
+        slug: "cms/post",
+        sourceFormat: "DOCUMENT",
+        document,
+        preview: { slug: "cms/post", body: { document, html: "", blocks: [] } },
+      },
+    });
+  });
+  it("retains earlier raw text only in the read-only fallback", async () => {
+    configureBackend();
+    const article = {
+      slug: "old",
+      sourceFormat: "MDX",
+      sourceText: "historic",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ article })),
+    );
+    const response = await GET(
+      new Request("http://localhost/api/ops/articles?slug=old"),
+    );
+    expect(await response.json()).toEqual({ ok: true, article });
+  });
   it("proxies preview through the protected backend without touching public snapshots", async () => {
     configureBackend();
     const preview = {

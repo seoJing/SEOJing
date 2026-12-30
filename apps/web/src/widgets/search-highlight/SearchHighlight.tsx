@@ -1,219 +1,168 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { IconAction } from "@app/design-system";
 import { IoChevronUp, IoChevronDown, IoClose } from "react-icons/io5";
-import { cn } from "@app/utils";
 
 interface SearchHighlightProps {
-  containerSelector?: string;
+  containerSelector: string;
   onClose: () => void;
 }
 
-const MARK_CLASS = "search-highlight";
-const MARK_ACTIVE_CLASS = "search-highlight-active";
+const all = "sj-find";
+const current = "sj-current";
+const skip =
+  "script,style,button,select,textarea,[hidden],[aria-hidden=true],[data-article-quiz]";
+const boundary = "p,h1,h2,h3,h4,h5,h6,li,td,th,pre,figcaption,blockquote,div";
 
-/**
- * 페이지 내 텍스트 검색 + 하이라이트 UI. DOM TreeWalker로 텍스트 노드를 탐색한다.
- *
- * @example
- * ```tsx
- * <SearchHighlight containerSelector="main" onClose={() => setOpen(false)} />
- * ```
- */
+/** Include terms spanning a bold span or a syntax token without changing React's text nodes. */
+export function matchingRanges(container: Element, query: string) {
+  const ranges: Range[] = [];
+  if (!query.trim()) return ranges;
+  const keyword = new RegExp(
+    query.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    "giu",
+  );
+  let group: Element | null = null;
+  let text = "";
+  let chunks: { node: Text; offset: number }[] = [];
+  function flush() {
+    let i = 0;
+    for (const match of text.matchAll(keyword)) {
+      const start = match.index;
+      const end = start + match[0].length;
+      while (chunks[i + 1] && chunks[i + 1]!.offset <= start) i++;
+      const from = chunks[i]!;
+      while (chunks[i + 1] && chunks[i + 1]!.offset < end) i++;
+      const to = chunks[i]!;
+      const range = document.createRange();
+      range.setStart(from.node, start - from.offset);
+      range.setEnd(to.node, end - to.offset);
+      ranges.push(range);
+    }
+    text = "";
+    chunks = [];
+  }
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
+  while ((node = walker.nextNode())) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest(skip) || !node.nodeValue) continue;
+    const block = parent.closest(boundary);
+    if (group !== block) {
+      flush();
+      group = block;
+    }
+    chunks.push({ node: node as Text, offset: text.length });
+    text += node.nodeValue;
+  }
+  flush();
+  return ranges;
+}
+
 export function SearchHighlight({
-  containerSelector = "main",
+  containerSelector,
   onClose,
 }: SearchHighlightProps) {
   const [query, setQuery] = useState("");
-  const [matches, setMatches] = useState<HTMLElement[]>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [matches, setMatches] = useState<Range[]>([]);
+  const [index, setIndex] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const registry =
+    typeof Highlight === "undefined" ? undefined : window.CSS?.highlights;
 
   useEffect(() => {
-    inputRef.current?.focus();
+    input.current?.focus();
   }, []);
-
-  const clearHighlights = useCallback(() => {
-    const marks = document.querySelectorAll(`mark.${MARK_CLASS}`);
-    marks.forEach((mark) => {
-      const parent = mark.parentNode;
-      if (!parent) return;
-      parent.replaceChild(
-        document.createTextNode(mark.textContent ?? ""),
-        mark,
-      );
-      parent.normalize();
-    });
-  }, []);
-
-  const highlightMatches = useCallback(
-    (keyword: string) => {
-      clearHighlights();
-
-      if (!keyword.trim()) {
-        setMatches([]);
-        setActiveIndex(0);
-        return;
-      }
-
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
       const container = document.querySelector(containerSelector);
-      if (!container) return;
-
-      const walker = document.createTreeWalker(
-        container,
-        NodeFilter.SHOW_TEXT,
-        null,
-      );
-
-      const textNodes: Text[] = [];
-      let node: Node | null;
-      while ((node = walker.nextNode())) {
-        textNodes.push(node as Text);
-      }
-
-      const marks: HTMLElement[] = [];
-      const lowerKeyword = keyword.toLowerCase();
-
-      for (const textNode of textNodes) {
-        const text = textNode.textContent ?? "";
-        const lowerText = text.toLowerCase();
-        if (!lowerText.includes(lowerKeyword)) continue;
-
-        const parent = textNode.parentNode;
-        if (!parent) continue;
-
-        const fragment = document.createDocumentFragment();
-        let lastIndex = 0;
-
-        let idx = lowerText.indexOf(lowerKeyword, lastIndex);
-        while (idx !== -1) {
-          if (idx > lastIndex) {
-            fragment.appendChild(
-              document.createTextNode(text.slice(lastIndex, idx)),
-            );
-          }
-          const mark = document.createElement("mark");
-          mark.className = MARK_CLASS;
-          mark.textContent = text.slice(idx, idx + keyword.length);
-          fragment.appendChild(mark);
-          marks.push(mark);
-
-          lastIndex = idx + keyword.length;
-          idx = lowerText.indexOf(lowerKeyword, lastIndex);
-        }
-
-        if (lastIndex < text.length) {
-          fragment.appendChild(document.createTextNode(text.slice(lastIndex)));
-        }
-
-        parent.replaceChild(fragment, textNode);
-      }
-
-      setMatches(marks);
-      setActiveIndex(0);
-
-      if (marks.length > 0) {
-        marks[0]!.classList.add(MARK_ACTIVE_CLASS);
-        marks[0]!.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-    },
-    [containerSelector, clearHighlights],
-  );
+      const found = container ? matchingRanges(container, query) : [];
+      setMatches(found);
+      setIndex(0);
+      if (registry) registry.set(all, new Highlight(...found));
+    }, 160);
+    return () => {
+      clearTimeout(timer);
+      registry?.delete(all);
+    };
+  }, [query, containerSelector, registry]);
 
   useEffect(() => {
-    const timer = setTimeout(() => highlightMatches(query), 200);
-    return () => clearTimeout(timer);
-  }, [query, highlightMatches]);
-
-  useEffect(() => {
-    return () => clearHighlights();
-  }, [clearHighlights]);
-
-  const goTo = useCallback(
-    (direction: "prev" | "next") => {
-      if (matches.length === 0) return;
-
-      matches[activeIndex]?.classList.remove(MARK_ACTIVE_CLASS);
-
-      let next: number;
-      if (direction === "next") {
-        next = (activeIndex + 1) % matches.length;
-      } else {
-        next = (activeIndex - 1 + matches.length) % matches.length;
-      }
-
-      matches[next]?.classList.add(MARK_ACTIVE_CLASS);
-      matches[next]?.scrollIntoView({ behavior: "smooth", block: "center" });
-      setActiveIndex(next);
-    },
-    [matches, activeIndex],
-  );
-
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        onClose();
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        goTo(e.shiftKey ? "prev" : "next");
-      }
+    const range = matches[index];
+    if (!range) return;
+    const selection = window.getSelection();
+    if (registry) {
+      const active = new Highlight(range);
+      active.priority = 1;
+      registry.set(current, active);
+    } else {
+      selection?.removeAllRanges();
+      selection?.addRange(range);
     }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, goTo]);
+    const rect = range.getBoundingClientRect?.();
+    if (rect) {
+      window.scrollBy({
+        top: rect.top + rect.height / 2 - window.innerHeight / 2,
+        behavior: "instant",
+      });
+    } else {
+      range.startContainer.parentElement?.scrollIntoView?.({ block: "center" });
+    }
+    return () => {
+      registry?.delete(current);
+      if (
+        !registry &&
+        selection?.rangeCount &&
+        selection.getRangeAt(0) === range
+      )
+        selection.removeAllRanges();
+    };
+  }, [matches, index, registry]);
+
+  function go(offset: number) {
+    if (matches.length)
+      setIndex((i) => (i + offset + matches.length) % matches.length);
+  }
 
   return (
-    <div
-      className={cn(
-        "flex items-center gap-1 rounded-lg px-3 py-3",
-        "border border-gray-200 dark:border-gray-700",
-        "bg-paper-light dark:bg-paper-dark",
-        "animate-expand-right",
-      )}
-    >
+    <div className="journal-find">
+      <style>{`::highlight(sj-find) { background-color: var(--sj-color-lemon-icing); color: #1a1916; }
+::highlight(sj-current) { background-color: var(--sj-color-highlight); color: #1a1916; }`}</style>
       <input
-        ref={inputRef}
+        ref={input}
         type="text"
         value={query}
+        maxLength={160}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="페이지 내 검색..."
-        className={cn(
-          "min-w-0 flex-1 bg-transparent text-sm outline-none",
-          "text-gray-800 dark:text-gray-200",
-          "placeholder:text-gray-400 dark:placeholder:text-gray-500",
-        )}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === "Enter") {
+            e.preventDefault();
+            go(e.shiftKey ? -1 : 1);
+          }
+        }}
+        aria-label="본문에서 찾기"
+        placeholder="본문에서 찾기"
       />
-
-      {matches.length > 0 && (
-        <span className="shrink-0 text-xs text-gray-500 whitespace-nowrap">
-          {activeIndex + 1}/{matches.length}
+      {query.trim() && (
+        <span role="status">
+          {matches.length ? index + 1 + "/" + matches.length : "결과 없음"}
         </span>
       )}
-
-      <button
-        type="button"
-        onClick={() => goTo("prev")}
-        className="shrink-0 p-1 text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 cursor-pointer"
-        aria-label="이전"
+      <IconAction
+        label="이전"
+        disabled={!matches.length}
+        onClick={() => go(-1)}
       >
-        <IoChevronUp className="size-4" />
-      </button>
-      <button
-        type="button"
-        onClick={() => goTo("next")}
-        className="shrink-0 p-1 text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 cursor-pointer"
-        aria-label="다음"
-      >
-        <IoChevronDown className="size-4" />
-      </button>
-      <button
-        type="button"
-        onClick={onClose}
-        className="shrink-0 p-1 text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 cursor-pointer"
-        aria-label="닫기"
-      >
-        <IoClose className="size-4" />
-      </button>
+        <IoChevronUp />
+      </IconAction>
+      <IconAction label="다음" disabled={!matches.length} onClick={() => go(1)}>
+        <IoChevronDown />
+      </IconAction>
+      <IconAction label="닫기" onClick={onClose}>
+        <IoClose />
+      </IconAction>
     </div>
   );
 }

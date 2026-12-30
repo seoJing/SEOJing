@@ -6,7 +6,6 @@ import { PageTransitionProvider } from "@/features/resume/components/PageTransit
 import { ScrollRail } from "@/features/resume/components/ScrollRail";
 import { SmoothScroll } from "@/features/resume/components/SmoothScroll";
 import "./resume.css";
-import "@app/design-system/motion/styles.css";
 
 export default function ResumeLayout({
   children,

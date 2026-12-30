@@ -9,10 +9,13 @@ vi.mock("@/widgets/presentation", () => ({
 }));
 
 describe("article toolbar with restored comments", () => {
-  it("retains back/presentation and opens comments only on explicit activation", () => {
+  it("retains back/presentation and opens comments only on explicit activation", async () => {
     render(<ArticleToolbar slug="study/backend/day1" title="Study" />);
     expect(screen.getByRole("button", { name: "댓글" })).toBeVisible();
-    expect(screen.getAllByRole("button")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "글 저장" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
     window.dispatchEvent(
       new CustomEvent("seojing:open-comments", {
         detail: { source: "post_qa" },
@@ -22,6 +25,8 @@ describe("article toolbar with restored comments", () => {
     fireEvent.click(screen.getByRole("button", { name: "뒤로가기" }));
     expect(back).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "프레젠테이션" }));
-    expect(screen.getByText("Presentation retained")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Presentation retained"),
+    ).toBeInTheDocument();
   });
 });

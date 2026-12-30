@@ -1,0 +1,38 @@
+:root {
+  --font-geist-mono: "Geist Mono";
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("./fonts/geist-mono.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* ──────────────────────────────────
+   A2z 1.001 (본문) · Paperlogy (제목)
+   ────────────────────────────────── */
+@font-face {
+  font-family: "A2z";
+  src: url("./fonts/a2z-400.woff2") format("woff2");
+  font-weight: 100 499;
+  font-display: swap;
+}
+@font-face {
+  font-family: "A2z";
+  src: url("./fonts/a2z-600.woff2") format("woff2");
+  font-weight: 500 649;
+  font-display: swap;
+}
+@font-face {
+  font-family: "A2z";
+  src: url("./fonts/a2z-700.woff2") format("woff2");
+  font-weight: 650 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Paperlogy";
+  src: url("./fonts/paperlogy-800.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}

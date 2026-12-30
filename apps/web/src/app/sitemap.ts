@@ -28,6 +28,7 @@ export default async function sitemap() {
       changeFrequency: "daily" as const,
       priority: 0.9,
     },
+    { url: absoluteUrl("/design-system") },
     ...projects.map(({ id }) => ({ url: absoluteUrl(`/projects/${id}`) })),
     ...posts,
   ];

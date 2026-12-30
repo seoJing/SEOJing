@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { getItemsForPath, toExplorerItems } from "./post-explorer.utils";
+import {
+  getItemsForPath,
+  markVisited,
+  toExplorerItems,
+} from "./post-explorer.utils";
 import type { ContentNode } from "@app/utils";
 
 const tree: ContentNode[] = [
@@ -71,7 +75,7 @@ describe("getItemsForPath", () => {
 
 describe("toExplorerItems", () => {
   it("converts folders correctly", () => {
-    const items = toExplorerItems(tree, new Set());
+    const items = toExplorerItems(tree);
     expect(items[0]).toEqual({
       type: "folder",
       name: "study",
@@ -80,7 +84,7 @@ describe("toExplorerItems", () => {
   });
 
   it("converts files with frontmatter title", () => {
-    const items = toExplorerItems(tree, new Set());
+    const items = toExplorerItems(tree);
     const file = items[1]!;
     expect(file).toMatchObject({
       type: "file",
@@ -92,13 +96,13 @@ describe("toExplorerItems", () => {
 
   it("marks visited files", () => {
     const visited = new Set(["/blog/intro"]);
-    const items = toExplorerItems(tree, visited);
+    const items = markVisited(toExplorerItems(tree), visited);
     const file = items[1] as { visited: boolean };
     expect(file.visited).toBe(true);
   });
 
   it("marks unvisited files", () => {
-    const items = toExplorerItems(tree, new Set());
+    const items = markVisited(toExplorerItems(tree), new Set());
     const file = items[1] as { visited: boolean };
     expect(file.visited).toBe(false);
   });
@@ -107,7 +111,7 @@ describe("toExplorerItems", () => {
     const nodes: ContentNode[] = [
       { name: "raw", type: "file", path: "/raw", extension: "post" },
     ];
-    const items = toExplorerItems(nodes, new Set());
+    const items = toExplorerItems(nodes);
     expect(items[0]!.name).toBe("raw");
   });
 });

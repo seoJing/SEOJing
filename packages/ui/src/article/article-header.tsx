@@ -1,5 +1,14 @@
-import { cn, formatDateOnly } from "@app/utils";
+import { ReadingHeader, Tag } from "@app/design-system";
+import { formatDateOnly } from "@app/utils";
 import type { ArticleHeaderProps } from "./article.types";
+
+function ArticleDate({ value }: { value: Date | string }) {
+  return (
+    <time dateTime={typeof value === "string" ? value : value.toISOString()}>
+      {formatDateOnly(value)}
+    </time>
+  );
+}
 
 export function ArticleHeader({
   title,
@@ -8,71 +17,33 @@ export function ArticleHeader({
   tags,
   author,
   readingTime,
-  className,
   ...props
 }: ArticleHeaderProps) {
   return (
-    <header
-      className={cn(
-        "mb-6 border-b border-gray-200 pb-6 sm:mb-8 sm:pb-8 dark:border-gray-800",
-        className,
-      )}
+    <ReadingHeader
       {...props}
-    >
-      {/* 태그 */}
-      {tags && tags.length > 0 && (
-        <div className="mb-4 flex flex-wrap gap-2">
-          {tags.map((tag) => (
-            <span
-              key={tag}
-              className="inline-block rounded-full bg-gray-100 px-3 py-1 text-xs font-medium tracking-wide text-gray-600 uppercase dark:bg-gray-800 dark:text-gray-400"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* 타이틀 */}
-      <h1 className="font-heading text-3xl leading-tight font-bold tracking-tight text-gray-900 sm:text-4xl dark:text-gray-100">
-        {title}
-      </h1>
-
-      {/* 메타 정보 */}
-      <div className="mt-4 flex flex-wrap items-center gap-1 text-sm text-gray-500 dark:text-gray-400">
-        {author && (
-          <>
-            <span className="font-medium text-gray-700 dark:text-gray-300">
-              {author}
-            </span>
-            <span aria-hidden="true">&middot;</span>
-          </>
-        )}
-        <time dateTime={typeof date === "string" ? date : date.toISOString()}>
-          {formatDateOnly(date)}
-        </time>
-        {updated && (
-          <>
-            <span aria-hidden="true">&middot;</span>
+      title={title}
+      eyebrow={
+        tags?.length ? (
+          <div className="flex flex-wrap gap-2">
+            {tags.map((tag) => (
+              <Tag key={tag}>{tag}</Tag>
+            ))}
+          </div>
+        ) : undefined
+      }
+      byline={
+        <>
+          {author && <strong>{author}</strong>}
+          <ArticleDate value={date} />
+          {updated && (
             <span>
-              수정{" "}
-              <time
-                dateTime={
-                  typeof updated === "string" ? updated : updated.toISOString()
-                }
-              >
-                {formatDateOnly(updated)}
-              </time>
+              수정 <ArticleDate value={updated} />
             </span>
-          </>
-        )}
-        {readingTime != null && (
-          <>
-            <span aria-hidden="true">&middot;</span>
-            <span>{readingTime}분 읽기</span>
-          </>
-        )}
-      </div>
-    </header>
+          )}
+          {readingTime != null && <span>{readingTime}분 읽기</span>}
+        </>
+      }
+    />
   );
 }

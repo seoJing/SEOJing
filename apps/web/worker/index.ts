@@ -13,7 +13,10 @@ import {
 import handler from "vinext/server/app-router-entry";
 import { handleAnalyticsRequest, purgeExpiredAnalytics } from "./analytics";
 import { handleDiscoveryRequest } from "./discovery";
-import { servePublicPageWithCache } from "./public-page-cache";
+import {
+  isPublicPagePath,
+  servePublicPageWithCache,
+} from "./public-page-cache";
 import { serveOptimizedImageWithCache } from "./public-image-cache";
 
 // Image security config. SVG sources with .svg extension auto-skip the
@@ -39,13 +42,7 @@ export default {
     if (url.pathname === "/api/ops/discovery")
       return handleDiscoveryRequest(request, env);
 
-    if (
-      url.pathname === "/" ||
-      url.pathname === "/portfolio" ||
-      url.pathname === "/skills" ||
-      url.pathname === "/blog" ||
-      url.pathname.startsWith("/blog/")
-    ) {
+    if (isPublicPagePath(url.pathname)) {
       return servePublicPageWithCache(
         request,
         env.ANALYTICS_DB,

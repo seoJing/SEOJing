@@ -1,11 +1,8 @@
+import { cx } from "./cx.js";
 import type { ButtonHTMLAttributes, HTMLAttributes } from "react";
 
 export interface TabButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   selected?: boolean;
-}
-
-function cx(...classes: Array<string | false | null | undefined>) {
-  return classes.filter(Boolean).join(" ");
 }
 
 export function Tabs({ className, ...props }: HTMLAttributes<HTMLDivElement>) {

@@ -1,1 +1,1 @@
-export { SplitReveal } from "./SplitReveal";
+export { SplitReveal } from "./SplitReveal.js";

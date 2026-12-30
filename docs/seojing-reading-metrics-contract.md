@@ -1,5 +1,7 @@
 # 관리자 글 읽기 지표 계약
 
+> 이전 TTS와 질문 관련 이벤트는 과거 데이터의 집계 호환성을 위해 남아 있다. 현재 글 상세에서는 해당 기능의 수집기를 실행하지 않는다. [현재 구조와 사용법](editorial-redesign.md)을 참고한다.
+
 `/ops/analytics`의 읽기 성과는 수집된 `seojing.analytics.v1` 이벤트로만 계산한다. 수집 URL 또는 origin summary가 연결되지 않았거나 조회 이벤트가 없으면 숫자 `0%` 대신 측정 불가 상태를 표시한다. Cloudflare Web Analytics의 방문 수와 이 화면의 조회 세션은 정의가 다르므로 합산하지 않는다.
 
 ## 지표

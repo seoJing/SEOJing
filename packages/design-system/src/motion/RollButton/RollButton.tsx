@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { RollText } from "../RollText";
+import { RollText } from "../RollText/index.js";
 
 type Props = Omit<ComponentProps<"button">, "children"> &
   Pick<ComponentProps<typeof RollText>, "children" | "hover">;

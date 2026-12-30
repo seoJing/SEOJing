@@ -1,1 +1,1 @@
-export { RollText } from "./RollText";
+export { RollText } from "./RollText.js";

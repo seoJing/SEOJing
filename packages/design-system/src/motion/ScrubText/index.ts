@@ -1,1 +1,1 @@
-export { ScrubText } from "./ScrubText";
+export { ScrubText } from "./ScrubText.js";

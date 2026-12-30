@@ -8,15 +8,6 @@ import {
 } from "@testing-library/react";
 import { CodeBlock, FullscreenView } from "./code-block";
 
-// createPortal을 자식 노드를 그대로 렌더링하도록 모킹
-vi.mock("react-dom", async () => {
-  const actual = await vi.importActual<typeof import("react-dom")>("react-dom");
-  return {
-    ...actual,
-    createPortal: (children: React.ReactNode) => children,
-  };
-});
-
 const writeText = vi.fn().mockResolvedValue(undefined);
 
 beforeEach(() => {
@@ -40,7 +31,7 @@ describe("CodeBlock - children 모드", () => {
 
   it("language가 없으면 언어 바가 렌더링되지 않는다", () => {
     const { container } = render(<CodeBlock>code</CodeBlock>);
-    expect(container.querySelector(".bg-gray-800")).toBeNull();
+    expect(container.querySelector("[data-code-label]")).toBeNull();
   });
 
   it("language가 있으면 언어 표시 바가 렌더링된다", () => {
@@ -82,14 +73,14 @@ describe("CodeBlock - children 모드", () => {
   it("전체보기 버튼 클릭 시 FullscreenView가 열린다", () => {
     render(<CodeBlock language="ts">code</CodeBlock>);
     fireEvent.click(screen.getByLabelText("전체보기"));
-    expect(screen.getByText("닫기 (ESC)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /닫기/ })).toBeInTheDocument();
   });
 
   it("FullscreenView에서 닫기 버튼 클릭 시 닫힌다", () => {
     render(<CodeBlock language="ts">code</CodeBlock>);
     fireEvent.click(screen.getByLabelText("전체보기"));
-    fireEvent.click(screen.getByText("닫기 (ESC)"));
-    expect(screen.queryByText("닫기 (ESC)")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /닫기/ }));
+    expect(screen.queryByRole("button", { name: /닫기/ })).toBeNull();
   });
 });
 
@@ -179,66 +170,85 @@ describe("FullscreenView", () => {
   it("ESC 키 누르면 onClose가 호출된다", () => {
     const onClose = vi.fn();
     render(<FullscreenView onClose={onClose}>code</FullscreenView>);
-    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent(
+      screen.getByRole("dialog"),
+      new Event("cancel", { cancelable: true }),
+    );
     expect(onClose).toHaveBeenCalled();
   });
 
   it("닫기 버튼 클릭 시 onClose가 호출된다", () => {
     const onClose = vi.fn();
     render(<FullscreenView onClose={onClose}>code</FullscreenView>);
-    fireEvent.click(screen.getByText("닫기 (ESC)"));
+    fireEvent.click(screen.getByRole("button", { name: /닫기/ }));
     expect(onClose).toHaveBeenCalled();
   });
 
-  it("마운트 시 body overflow가 hidden으로 설정된다", () => {
-    render(<FullscreenView onClose={vi.fn()}>code</FullscreenView>);
-    expect(document.body.style.overflow).toBe("hidden");
+  it("코드가 긴 줄일 때 줄바꿈을 켜거나 끌 수 있다", () => {
+    render(
+      <FullscreenView onClose={vi.fn()}>
+        <code>const data = 1;</code>
+      </FullscreenView>,
+    );
+    const button = screen.getByRole("button", { name: "줄 바꿈" });
+    const pre = screen.getByRole("dialog").querySelector("pre")!;
+    expect(pre).not.toHaveAttribute("data-wrap");
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(pre).toHaveAttribute("data-wrap", "true");
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("언마운트 시 body overflow가 복원된다", () => {
+  it("닫을 때 기존 문서 스타일을 유지하고 실행 버튼으로 초점을 돌린다", () => {
     document.body.style.overflow = "auto";
-    const { unmount } = render(
+    render(<CodeBlock>code</CodeBlock>);
+    const trigger = screen.getByRole("button", { name: "전체보기" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const close = screen.getByRole("button", { name: /닫기/ });
+    close.focus();
+    fireEvent.click(close);
+    expect(document.body.style.overflow).toBe("auto");
+    expect(trigger).toHaveFocus();
+  });
+
+  it("길게 눌러 텍스트를 선택할 때 뷰어를 열어 둔다", () => {
+    vi.useFakeTimers();
+    try {
+      const onClose = vi.fn();
+      render(<FullscreenView onClose={onClose}>code</FullscreenView>);
+      fireEvent.pointerDown(screen.getByText("code"));
+      act(() => vi.advanceTimersByTime(3000));
+      expect(onClose).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("회전은 명시적으로 선택한 경우에만 적용한다", () => {
+    const { rerender } = render(
       <FullscreenView onClose={vi.fn()}>code</FullscreenView>,
     );
-    unmount();
-    expect(document.body.style.overflow).toBe("auto");
-  });
-
-  it("길게 누르면 onClose가 호출된다", async () => {
-    vi.useFakeTimers();
-    const onClose = vi.fn();
-    render(
-      <FullscreenView onClose={onClose} rotate={false}>
+    expect(
+      screen.getByRole("dialog").querySelector("[data-rotate]"),
+    ).toBeNull();
+    rerender(
+      <FullscreenView rotate onClose={vi.fn()}>
         code
       </FullscreenView>,
     );
-    const overlay = document.querySelector(".fixed.inset-0") as HTMLElement;
-    fireEvent.mouseDown(overlay);
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-    expect(onClose).toHaveBeenCalled();
-    vi.useRealTimers();
+    expect(
+      screen.getByRole("dialog").querySelector("[data-rotate]"),
+    ).toBeInTheDocument();
   });
-
-  it("짧게 누르다 떼면 onClose가 호출되지 않는다", () => {
-    vi.useFakeTimers();
-    const onClose = vi.fn();
+  it("뷰어에서도 원문을 복사한다", async () => {
     render(
-      <FullscreenView onClose={onClose} rotate={false}>
+      <FullscreenView text="code" onClose={vi.fn()}>
         code
       </FullscreenView>,
     );
-    const overlay = document.querySelector(".fixed.inset-0") as HTMLElement;
-    fireEvent.mouseDown(overlay);
-    act(() => {
-      vi.advanceTimersByTime(500);
-    });
-    fireEvent.mouseUp(overlay);
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-    expect(onClose).not.toHaveBeenCalled();
-    vi.useRealTimers();
+    fireEvent.click(screen.getByRole("button", { name: "코드 복사" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("code"));
   });
 });

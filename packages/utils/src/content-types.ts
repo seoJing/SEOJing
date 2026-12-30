@@ -15,6 +15,7 @@ export interface ContentSummaryVideo {
 }
 
 export interface ContentFrontmatter {
+  category?: string;
   title: string;
   date: string;
   updated?: string;
@@ -27,7 +28,7 @@ export interface ContentFrontmatter {
 export interface ContentNode {
   name: string;
   type: "file" | "folder";
-  // content/ 기준 상대 경로 (예: "/frontend/react-시작하기.mdx")
+  // 공개 URL에서 /blog 다음에 오는 경로. 대소문자와 한글을 보존한다.
   path: string;
   extension?: string;
   kind?: "article";

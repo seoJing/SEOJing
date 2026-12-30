@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { downloadText } from "@/shared/lib/download-text";
 import { OpsArticleEditor } from "./OpsArticleEditor";
 
+vi.mock("@/shared/lib/download-text", () => ({ downloadText: vi.fn() }));
 vi.mock("@/shared/content/ArticlePreview", () => ({
   ArticlePreview: ({ article }: { article: { title?: string } }) => (
     <div data-testid="article-preview">{article.title ?? "preview"}</div>
@@ -83,6 +85,74 @@ afterEach(() => {
 });
 
 describe("OpsArticleEditor", () => {
+  it("exports only the published projection of an exact revision", async () => {
+    const document = {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "public" }] },
+      ],
+    };
+    const preview = {
+      slug: documentArticle.slug,
+      title: "Public title",
+      body: { document, html: "ignored" },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        response({
+          ok: true,
+          article: { ...documentArticle, preview, sourceText: "never export" },
+        }),
+      ),
+    );
+    render(<OpsArticleEditor selectedSlug={documentArticle.slug} />);
+    const button = await screen.findByRole("button", {
+      name: "공개 원고 받기 (JSON)",
+    });
+    fireEvent.change(screen.getByLabelText("글 제목"), {
+      target: { value: "unsaved local edit" },
+    });
+    fireEvent.click(button);
+    const [contents, filename, type] = vi.mocked(downloadText).mock.lastCall!;
+    expect(JSON.parse(contents)).toEqual([
+      {
+        slug: preview.slug,
+        title: preview.title,
+        status: "PUBLISHED",
+        document,
+      },
+    ]);
+    expect(filename).toBe("document.json");
+    expect(type).toBe("application/json");
+  });
+
+  it.each([
+    { hasUnpublishedChanges: true },
+    { currentRevisionNumber: 1 },
+    { status: "DRAFT" },
+  ])("does not offer an export for a private revision %o", async (patch) => {
+    const preview = {
+      slug: documentArticle.slug,
+      title: "Preview",
+      body: { document: documentArticle.document },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        response({
+          ok: true,
+          article: { ...documentArticle, preview, ...patch },
+        }),
+      ),
+    );
+    render(<OpsArticleEditor selectedSlug={documentArticle.slug} />);
+    expect(await screen.findByDisplayValue("Document title")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "공개 원고 받기 (JSON)" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("edits, previews, saves, publishes, and restores a native document revision", async () => {
     const mutations: Array<Record<string, unknown>> = [];
     let currentArticle = documentArticle;
@@ -158,13 +228,17 @@ describe("OpsArticleEditor", () => {
         ],
       },
     });
-    expect(await screen.findByText(/revision 저장 완료/)).toBeVisible();
+    expect(await screen.findByText(/수정본을 저장했습니다/)).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "비공개 → 공개" }));
+    fireEvent.click(screen.getByRole("button", { name: "최신 수정본 공개" }));
     await waitFor(() =>
       expect(mutations.some(({ action }) => action === "publish")).toBe(true),
     );
     expect(await screen.findByText(/발행 완료/)).toBeVisible();
+    expect(mutations.find(({ action }) => action === "publish")).toEqual({
+      action: "publish",
+      slug: "study/document",
+    });
 
     const restoreButtons = screen.getAllByRole("button", {
       name: "수정본으로 복원",
@@ -220,7 +294,7 @@ describe("OpsArticleEditor", () => {
 
     render(<OpsArticleEditor selectedSlug="study/blocks" />);
     expect(await screen.findByText("Blocks preview")).toBeVisible();
-    expect(screen.getByDisplayValue("paragraph")).toBeVisible();
+    expect(await screen.findByDisplayValue("paragraph")).toBeVisible();
     expect(screen.getByDisplayValue("heading")).toBeVisible();
     expect(screen.getByDisplayValue("const x = 1")).toBeVisible();
     expect(screen.getByDisplayValue("/image.png")).toBeVisible();
@@ -321,12 +395,18 @@ describe("OpsArticleEditor", () => {
         target: { value: "study/new-post" },
       },
     );
-    fireEvent.change(screen.getByLabelText("title"), {
+    fireEvent.change(screen.getByLabelText("글 제목"), {
       target: { value: "New post" },
     });
     fireEvent.change(screen.getByLabelText("태그 (쉼표로 구분)"), {
       target: { value: "one, two, " },
     });
+    fireEvent.change(screen.getByLabelText("대표 이미지 URL"), {
+      target: { value: "data:invalid" },
+    });
+    expect(create).toBeDisabled();
+    expect(screen.getByLabelText("대표 이미지 URL")).toBeInvalid();
+    expect(requests).toEqual([]);
     fireEvent.change(screen.getByLabelText("대표 이미지 URL"), {
       target: { value: "/cover.png" },
     });

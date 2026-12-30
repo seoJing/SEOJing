@@ -73,7 +73,7 @@ export function Footer() {
               height={28}
               className="size-7 rounded-md bg-white object-contain"
             />
-            <p className="text-sm text-app-fg/50">
+            <p className="text-sm text-(--sj-color-ink-muted)">
               {fmt(ui.footer.copyright, { name: profile.nameEn })}
             </p>
             <ul className="flex flex-wrap items-center gap-3 sm:ml-2">
@@ -83,7 +83,7 @@ export function Footer() {
                     href={s.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-mono text-[11px] tracking-[0.14em] text-app-fg/45 uppercase transition-colors hover:text-app-fg"
+                    className="inline-flex min-h-9 items-center font-mono text-[11px] tracking-[0.14em] text-(--sj-color-ink-muted) uppercase transition-colors hover:text-app-fg"
                   >
                     {s.label}
                   </a>
@@ -93,7 +93,7 @@ export function Footer() {
           </div>
           <nav
             aria-label={ui.footer.navAria}
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-app-fg/45 sm:text-sm lg:justify-end"
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-(--sj-color-ink-muted) lg:justify-end [&_a]:inline-flex [&_a]:min-h-9 [&_a]:min-w-7 [&_a]:items-center"
           >
             <TransitionLink
               href="/"

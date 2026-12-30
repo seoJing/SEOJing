@@ -1,161 +1,104 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { IoClose } from "react-icons/io5";
-import { cn } from "@app/utils";
-import type { ContentNode } from "@app/utils";
-import { flattenFiles, toPostHref } from "./blog-search.utils";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Dialog, IconAction, Button } from "@app/design-system";
+import { IoClose, IoSearchOutline } from "react-icons/io5";
+import { matchingPosts, postsFromTree } from "@/features/blog/archive";
 
-interface BlogSearchProps {
-  onClose: () => void;
-}
+import { usePublicIndex } from "@/features/blog/usePublicIndex";
 
-/**
- * 블로그 포스트 검색 UI. 제목/설명/태그를 기반으로 필터링한다.
- *
- * @example
- * ```tsx
- * <BlogSearch onClose={() => setOpen(false)} />
- * ```
- */
-export function BlogSearch({ onClose }: BlogSearchProps) {
+export function BlogSearch({ onClose }: { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [contentTree, setContentTree] = useState<ContentNode[]>([]);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const { state, retry } = usePublicIndex();
+  const posts = useMemo(
+    () => (state.status === "ready" ? postsFromTree(state.tree) : []),
+    [state],
+  );
 
   useEffect(() => {
-    inputRef.current?.focus();
+    const modal = dialog.current!;
+    modal.showModal();
+    input.current?.focus();
+    return () => modal.close();
   }, []);
+  const results = matchingPosts(posts, { q: query });
+  const term = query.trim();
 
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/public/articles/index", { signal: controller.signal })
-      .then((response) =>
-        response.ok
-          ? response.json()
-          : Promise.reject(new Error("Public article index unavailable")),
-      )
-      .then((data: unknown) => {
-        if (
-          data &&
-          typeof data === "object" &&
-          "articles" in data &&
-          Array.isArray(data.articles)
-        ) {
-          setContentTree(data.articles as ContentNode[]);
-        }
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) console.error(error);
-      });
-    return () => controller.abort();
-  }, []);
-
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
-
-  const lowerQuery = query.toLowerCase().trim();
-  const allPosts = flattenFiles(contentTree);
-  const results =
-    lowerQuery.length > 0
-      ? allPosts.filter(
-          (post) =>
-            post.title.toLowerCase().includes(lowerQuery) ||
-            post.description.toLowerCase().includes(lowerQuery) ||
-            post.tags.some((tag) => tag.toLowerCase().includes(lowerQuery)),
-        )
-      : [];
-
+  function dismiss() {
+    dialog.current?.close();
+    onClose();
+  }
   return (
-    <div className="relative">
-      <div
-        className={cn(
-          "flex items-center gap-2 rounded-lg px-3 py-3",
-          "border border-gray-200 dark:border-gray-700",
-          "bg-paper-light dark:bg-paper-dark",
-          "animate-expand-right",
-        )}
-      >
+    <Dialog
+      ref={dialog}
+      className="journal-search"
+      aria-label="블로그 검색"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          dismiss();
+        }
+      }}
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) dismiss();
+      }}
+    >
+      <form id="all-results" role="search" action="/blog">
+        <IoSearchOutline aria-hidden />
         <input
-          ref={inputRef}
-          type="text"
+          ref={input}
+          name="q"
           value={query}
+          maxLength={160}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="포스트 검색..."
-          className={cn(
-            "min-w-0 flex-1 bg-transparent text-sm outline-none",
-            "text-gray-800 dark:text-gray-200",
-            "placeholder:text-gray-400 dark:placeholder:text-gray-400",
-          )}
+          type="search"
+          autoComplete="off"
+          aria-label="글 검색"
+          placeholder="제목, 설명, 태그로 검색"
         />
-        {query && (
-          <span className="text-xs text-gray-500 whitespace-nowrap">
-            {results.length}건
-          </span>
+        <IconAction label="검색 닫기" onClick={dismiss}>
+          <IoClose />
+        </IconAction>
+      </form>
+      <p role="status">
+        {state.status === "error" ? (
+          <>
+            검색 목록을 불러오지 못했어요.{" "}
+            <Button variant="secondary" onClick={retry}>
+              다시 시도
+            </Button>
+          </>
+        ) : state.status === "loading" ? (
+          "글 목록을 불러오는 중…"
+        ) : !term ? (
+          "최근 글"
+        ) : results.length ? (
+          results.length + "편을 찾았어요."
+        ) : (
+          "일치하는 글이 없어요."
         )}
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1 text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 cursor-pointer"
-          aria-label="닫기"
-        >
-          <IoClose className="size-4" />
-        </button>
-      </div>
-
-      {lowerQuery.length > 0 && (
-        <ul
-          className={cn(
-            "absolute right-0 z-20 mt-1 w-full sm:w-80 max-h-64 overflow-y-auto",
-            "rounded-lg border border-gray-200 dark:border-gray-700",
-            "bg-paper-light dark:bg-paper-dark",
-            "shadow-lg",
-          )}
-        >
-          {results.length === 0 ? (
-            <li className="px-4 py-3 text-sm text-gray-500">
-              검색 결과가 없습니다.
-            </li>
-          ) : (
-            results.map((post) => (
-              <li key={post.path}>
-                <a
-                  href={toPostHref(post.path)}
-                  className={cn(
-                    "block px-4 py-3",
-                    "hover:bg-gray-100 dark:hover:bg-gray-800",
-                    "transition-colors",
-                  )}
-                >
-                  <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
-                    {post.title}
-                  </p>
-                  <p className="mt-1 text-xs text-gray-500 line-clamp-1">
-                    {post.description}
-                  </p>
-                  {post.tags.length > 0 && (
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {post.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-full bg-gray-200 px-2 py-0.5 text-xs text-gray-600 dark:bg-gray-700 dark:text-gray-300"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </a>
-              </li>
-            ))
-          )}
-        </ul>
+      </p>
+      <ul>
+        {results.slice(0, 6).map((post) => (
+          <li key={post.href}>
+            <a href={post.href}>
+              <small>{post.topic}</small>
+              {post.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+      {term && (
+        <Button type="submit" form="all-results" variant="secondary">
+          검색 결과 전체 보기
+        </Button>
       )}
-    </div>
+    </Dialog>
   );
 }

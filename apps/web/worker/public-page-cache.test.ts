@@ -65,6 +65,10 @@ describe("public blog edge cache", () => {
     for (const request of [
       new Request("https://seojing.com/ops/articles"),
       new Request("https://seojing.com/blog?preview=1"),
+      new Request("https://seojing.com/blog?q=pdf"),
+      new Request("https://seojing.com/blog?topic=SEOJing"),
+      new Request("https://seojing.com/blog?view=saved"),
+      new Request("https://seojing.com/blog?page=3"),
       new Request("https://seojing.com/blog", {
         headers: { cookie: "session=x" },
       }),
@@ -74,56 +78,59 @@ describe("public blog edge cache", () => {
     }
   });
 
-  it("serves a second request from cache and misses after publication revision changes", async () => {
-    const { db, cache, ctx, waits, setRevision } = fixture();
-    const request = new Request("https://seojing.com/blog", {
-      headers: { accept: "text/html", "user-agent": "Chrome" },
-    });
-    const render = vi.fn(
-      async () =>
-        new Response("<h1>Public</h1>", {
-          headers: { "content-type": "text/html; charset=utf-8" },
-        }),
-    );
+  it.each(["/blog", "/"])(
+    "invalidates %s after a change to public articles",
+    async (path) => {
+      const { db, cache, ctx, waits, setRevision } = fixture();
+      const request = new Request("https://seojing.com" + path, {
+        headers: { accept: "text/html", "user-agent": "Chrome" },
+      });
+      const render = vi.fn(
+        async () =>
+          new Response("<h1>Public</h1>", {
+            headers: { "content-type": "text/html; charset=utf-8" },
+          }),
+      );
 
-    const first = await servePublicPageWithCache(
-      request,
-      db,
-      "version-a",
-      ctx,
-      render,
-      cache,
-    );
-    await Promise.all(waits);
-    expect(first.headers.get("x-seojing-cache")).toBe("MISS");
-    expect(first.headers.get("cache-control")).toBe("private, no-store");
-    expect(await first.text()).toBe("<h1>Public</h1>");
+      const first = await servePublicPageWithCache(
+        request,
+        db,
+        "version-a",
+        ctx,
+        render,
+        cache,
+      );
+      await Promise.all(waits);
+      expect(first.headers.get("x-seojing-cache")).toBe("MISS");
+      expect(first.headers.get("cache-control")).toBe("private, no-store");
+      expect(await first.text()).toBe("<h1>Public</h1>");
 
-    const second = await servePublicPageWithCache(
-      request,
-      db,
-      "version-a",
-      ctx,
-      render,
-      cache,
-    );
-    expect(second.headers.get("x-seojing-cache")).toBe("HIT");
-    expect(second.headers.get("cache-control")).toBe("private, no-store");
-    expect(await second.text()).toBe("<h1>Public</h1>");
-    expect(render).toHaveBeenCalledTimes(1);
+      const second = await servePublicPageWithCache(
+        request,
+        db,
+        "version-a",
+        ctx,
+        render,
+        cache,
+      );
+      expect(second.headers.get("x-seojing-cache")).toBe("HIT");
+      expect(second.headers.get("cache-control")).toBe("private, no-store");
+      expect(await second.text()).toBe("<h1>Public</h1>");
+      expect(render).toHaveBeenCalledTimes(1);
 
-    setRevision(2);
-    const afterPublish = await servePublicPageWithCache(
-      request,
-      db,
-      "version-a",
-      ctx,
-      render,
-      cache,
-    );
-    expect(afterPublish.headers.get("x-seojing-cache")).toBe("MISS");
-    expect(render).toHaveBeenCalledTimes(2);
-  });
+      setRevision(2);
+      const afterPublish = await servePublicPageWithCache(
+        request,
+        db,
+        "version-a",
+        ctx,
+        render,
+        cache,
+      );
+      expect(afterPublish.headers.get("x-seojing-cache")).toBe("MISS");
+      expect(render).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it("separates HTML and RSC navigation variants", async () => {
     const html = new Request("https://seojing.com/blog/study/post", {
@@ -231,7 +238,7 @@ describe("public blog edge cache", () => {
 
   it("invalidates static pages on a new Worker deployment without reading D1", async () => {
     const { db, cache, ctx, waits } = fixture();
-    const request = new Request("https://seojing.com/");
+    const request = new Request("https://seojing.com/design-system");
     const render = vi.fn(
       async () =>
         new Response("<h1>Home</h1>", {

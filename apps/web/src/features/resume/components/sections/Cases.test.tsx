@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ThemeProvider } from "@app/ui";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { getContentTree } from "@/shared/config";
+import { getRecentContentTree } from "@/shared/config";
 import { Cases } from "./Cases";
 
-vi.mock("@/shared/config", () => ({ getContentTree: vi.fn() }));
+vi.mock("@/shared/config", () => ({ getRecentContentTree: vi.fn() }));
 vi.mock("@app/design-system/motion", () => ({
   Reveal: ({ children, ...props }: React.ComponentProps<"section">) => (
     <section {...props}>{children}</section>
@@ -22,7 +22,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 it("lists root blog categories and opens a post through the shared explorer", async () => {
-  vi.mocked(getContentTree).mockResolvedValueOnce([
+  const tree: Awaited<ReturnType<typeof getRecentContentTree>> = [
     {
       type: "folder",
       name: "study",
@@ -43,21 +43,27 @@ it("lists root blog categories and opens a post through the shared explorer", as
         },
       ],
     },
-  ]);
+  ];
+  const fetchIndex = vi
+    .fn()
+    .mockResolvedValue(Response.json({ articles: tree }));
+  vi.stubGlobal("fetch", fetchIndex);
+  vi.mocked(getRecentContentTree).mockResolvedValueOnce(tree);
   render(await Cases(), { wrapper: ThemeProvider });
-  expect(screen.getByRole("link", { name: "study" })).toHaveAttribute(
-    "href",
-    "/blog/study",
-  );
-  fireEvent.click(screen.getByRole("button", { name: /study/ }));
-  expect(screen.getByRole("link", { name: /스터디 기록/ })).toHaveAttribute(
+  expect(getRecentContentTree).toHaveBeenCalledWith(3);
+  expect(screen.getByRole("link", { name: "스터디 기록" })).toHaveAttribute(
     "href",
     "/blog/study/example",
   );
+  expect(fetchIndex).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("폴더로 글 찾기"));
+  fireEvent.click(await screen.findByRole("button", { name: /study/ }));
+  expect(fetchIndex).toHaveBeenCalledOnce();
+  expect(screen.getAllByRole("link", { name: /스터디 기록/ })).toHaveLength(2);
 });
 
 it("still links to the blog if the index is empty", async () => {
-  vi.mocked(getContentTree).mockResolvedValueOnce([]);
+  vi.mocked(getRecentContentTree).mockResolvedValueOnce([]);
   render(await Cases());
   expect(screen.getByText("표시할 글이 없어요.")).toBeInTheDocument();
   expect(
@@ -68,7 +74,7 @@ it("still links to the blog if the index is empty", async () => {
 it("keeps the blog link available when the public index cannot load", async () => {
   const error = new Error("Index unavailable");
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(getContentTree).mockRejectedValueOnce(error);
+  vi.mocked(getRecentContentTree).mockRejectedValueOnce(error);
   try {
     render(await Cases());
     expect(

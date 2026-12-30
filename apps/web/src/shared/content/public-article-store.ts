@@ -1,4 +1,5 @@
 import { env as cloudflareEnv } from "cloudflare:workers";
+import { articleMetadata } from "./article-metadata";
 import { cache } from "react";
 import type { ContentNode, ContentTree } from "@app/utils";
 import type { BackendArticleApiResponse } from "./backend-article";
@@ -41,15 +42,28 @@ export function articleDb(): D1Database {
   return db;
 }
 
+const orderedSummaries =
+  summarySelect +
+  " ORDER BY COALESCE(display_date, published_at, updated_at) DESC, slug ASC";
+
 export async function listPublicArticleSummaries(
   db = articleDb(),
 ): Promise<PublicArticleSummary[]> {
-  const result = await db
-    .prepare(
-      `${summarySelect} ORDER BY COALESCE(display_date, published_at, updated_at) DESC, slug ASC`,
-    )
-    .all<ArticleSummaryRow>();
+  const result = await db.prepare(orderedSummaries).all<ArticleSummaryRow>();
   return result.results.map(rowToSummary);
+}
+
+// The resume only needs its three cards. The explorer loads the full index on demand.
+export async function getRecentContentTree(
+  limit: number,
+  db = articleDb(),
+): Promise<ContentTree> {
+  if (!Number.isSafeInteger(limit) || limit < 1) return [];
+  const { results } = await db
+    .prepare(orderedSummaries + " LIMIT ?")
+    .bind(limit)
+    .all<ArticleSummaryRow>();
+  return buildPublicContentTree(results.map(rowToSummary));
 }
 
 export async function readPublicArticle(
@@ -155,6 +169,7 @@ export function buildPublicContentTree(
         folder = { name: part, type: "folder", path: folderPath, children: [] };
         level.push(folder);
       }
+      folder.itemCount = (folder.itemCount ?? 0) + 1;
       level = folder.children!;
     }
     level.push({
@@ -163,16 +178,7 @@ export function buildPublicContentTree(
       path: `/${article.slug}`,
       extension: "post",
       kind: "article",
-      frontmatter: {
-        title: article.title,
-        description: article.description ?? "",
-        date: article.displayDate ?? article.publishedAt ?? article.updatedAt,
-        ...(article.displayUpdatedAt
-          ? { updated: article.displayUpdatedAt }
-          : {}),
-        tags: article.tags,
-        ...(article.cover ? { cover: article.cover } : {}),
-      },
+      frontmatter: articleMetadata(article),
     });
   }
   function sort(nodes: ContentNode[]): void {

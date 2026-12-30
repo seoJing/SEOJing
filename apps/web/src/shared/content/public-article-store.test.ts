@@ -4,6 +4,7 @@ import {
   buildPublicContentTree,
   compactPublicArticle,
   listPublicArticleSummaries,
+  getRecentContentTree,
   putPublicArticle,
   readPublicArticle,
   type PublicArticleSummary,
@@ -111,6 +112,38 @@ describe("published article index", () => {
       date: "2026-10-03",
       description: "",
     });
+  });
+
+  it("loads only the requested summaries for the resume cards, with no document bodies", async () => {
+    const all = vi.fn().mockResolvedValue({
+      results: [
+        {
+          slug: "study/post",
+          title: "테스트",
+          description: null,
+          category: "Study",
+          cover_json: null,
+          tags_json: "[]",
+          display_date: null,
+          display_updated_at: null,
+          published_at: "2026-10-01",
+          updated_at: "2026-10-01",
+        },
+      ],
+    });
+    const bind = vi.fn().mockReturnValue({ all });
+    const prepare = vi.fn().mockReturnValue({ bind });
+    const db = { prepare } as unknown as D1Database;
+    expect(await getRecentContentTree(-1, db)).toEqual([]);
+    expect(prepare).not.toHaveBeenCalled();
+    const entries = flattenContentTree(await getRecentContentTree(3, db));
+    expect(prepare).toHaveBeenCalledOnce();
+    expect(prepare.mock.calls[0]?.[0]).toMatch(
+      /ORDER BY COALESCE.+ DESC, slug ASC LIMIT \?$/,
+    );
+    expect(prepare.mock.calls[0]?.[0]).not.toContain("payload_json");
+    expect(bind).toHaveBeenCalledWith(3);
+    expect(entries.map((item) => item.slug)).toEqual(["study/post"]);
   });
 
   it("persists a compact published revision and reconstructs public metadata", async () => {

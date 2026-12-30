@@ -31,6 +31,7 @@ export interface ExtractSlidesOptions {
   fontSize?: string;
   chapterLevels?: number[];
   codeBlockSplitRatio?: number;
+  slideClassName?: string;
 }
 
 export interface ExtractSlideOutlineOptions {
@@ -237,6 +238,8 @@ export function extractSlides(
 
   const fontSize = options?.fontSize;
   const measurer = document.createElement("div");
+  if (options?.slideClassName) measurer.className = options.slideClassName;
+  measurer.setAttribute("aria-hidden", "true");
   measurer.style.cssText = `
     position: fixed; top: -9999px; left: -9999px;
     width: ${slideWidth}px;
@@ -246,9 +249,14 @@ export function extractSlides(
   document.body.appendChild(measurer);
 
   const measure = (node: Node): number => {
-    measurer.innerHTML = "";
-    measurer.appendChild(node.cloneNode(true));
-    return measurer.firstElementChild!.getBoundingClientRect().height;
+    measurer.replaceChildren(node.cloneNode(true));
+    const item = measurer.firstElementChild!;
+    return (
+      item.getBoundingClientRect().height +
+      (options?.slideClassName
+        ? parseFloat(getComputedStyle(item).marginBottom) || 0
+        : 0)
+    );
   };
 
   const flush = (slide: HTMLDivElement): [HTMLDivElement, number] => {
@@ -256,80 +264,153 @@ export function extractSlides(
     return [document.createElement("div"), 0];
   };
 
-  for (const chapter of chapters) {
-    let currentSlide = document.createElement("div");
-    let currentHeight = 0;
+  const positions = new Map(
+    allChildren.map((child, index) => [child, String(index)]),
+  );
+  try {
+    for (const chapter of chapters) {
+      let currentSlide = document.createElement("div");
+      let currentHeight = 0;
 
-    for (const element of chapter) {
-      const cloned = element.cloneNode(true) as HTMLElement;
+      for (const element of chapter) {
+        const cloned = element.cloneNode(true) as HTMLElement;
 
-      // 퀴즈 → 미지원 안내 메시지로 교체
-      if (cloned.hasAttribute("data-article-quiz")) {
-        cloned.innerHTML = "";
-        cloned.className = "";
-        const msg = document.createElement("div");
-        msg.className =
-          "flex items-center justify-center rounded-lg border border-gray-200 bg-gray-50 p-8 text-center text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400";
-        msg.textContent =
-          "프레젠테이션 모드에서는 퀴즈를 지원하지 않습니다. 프레젠테이션 모드를 종료 후 이용해 주세요.";
-        cloned.appendChild(msg);
-      }
-
-      let elementHeight = measure(cloned);
-
-      // 이미지(figure): 항상 새 페이지로 넘기고, 비율 유지하며 max-height 제한
-      if (cloned.tagName === "FIGURE" && cloned.querySelector("img")) {
-        if (currentSlide.children.length > 0) {
-          [currentSlide, currentHeight] = flush(currentSlide);
+        cloned.dataset.slideSource = positions.get(element)!;
+        cloned.removeAttribute("id");
+        for (const child of cloned.querySelectorAll("[id]"))
+          child.removeAttribute("id");
+        // Cloned React controls have no event handlers. Keep the real controls in the article.
+        for (const child of cloned.querySelectorAll(
+          "button,[data-presentation-skip]",
+        ))
+          child.remove();
+        if (cloned.matches('[data-article-quiz],[data-block-type="quiz"]')) {
+          cloned.innerHTML = "";
+          cloned.className = "";
+          const msg = document.createElement("div");
+          msg.className = "journal-slide__quiz";
+          msg.textContent =
+            "프레젠테이션 모드에서는 퀴즈를 지원하지 않습니다. 프레젠테이션 모드를 종료 후 이용해 주세요.";
+          cloned.appendChild(msg);
         }
 
-        const img = cloned.querySelector("img")!;
-        const captionEl = cloned.querySelector("figcaption");
-        const captionHeight = captionEl ? measure(captionEl) + 12 : 0;
-        const maxImgH = availableHeight - captionHeight;
-        img.style.maxHeight = `${maxImgH}px`;
-        img.style.width = "auto";
-        img.style.objectFit = "contain";
-        elementHeight = measure(cloned);
+        let elementHeight = measure(cloned);
 
-        currentSlide.appendChild(cloned);
-        currentHeight += elementHeight;
-        continue;
-      }
-
-      // 코드블록: 큰 코드는 항상 새 페이지, 작은 코드는 주변 콘텐츠와 함께 페이지네이션
-      if (cloned.hasAttribute("data-code-block")) {
-        const codeIsLarge =
-          elementHeight > availableHeight * codeBlockSplitRatio;
-
-        if (codeIsLarge) {
+        // 이미지(figure): 항상 새 페이지로 넘기고, 비율 유지하며 max-height 제한
+        if (cloned.tagName === "FIGURE" && cloned.querySelector("img")) {
           if (currentSlide.children.length > 0) {
             [currentSlide, currentHeight] = flush(currentSlide);
           }
 
-          if (elementHeight > availableHeight) {
-            const preEl = cloned.querySelector("pre");
-            const codeEl = preEl?.querySelector("code");
-            const codeHtml = codeEl?.innerHTML ?? preEl?.innerHTML ?? "";
-            const langEl = cloned.querySelector(".uppercase");
-            const language = langEl?.textContent ?? "";
-
-            cloned.innerHTML = "";
-            cloned.className = "my-8 flex items-center justify-center";
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className =
-              "inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-gray-100 px-5 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700";
-            btn.textContent = "코드 전체 보기";
-            btn.setAttribute("data-presentation-code-fullscreen", "");
-            btn.setAttribute("data-code-html", codeHtml);
-            btn.setAttribute("data-code-language", language);
-            cloned.appendChild(btn);
-            elementHeight = measure(cloned);
-          }
+          const img = cloned.querySelector("img")!;
+          const captionEl = cloned.querySelector("figcaption");
+          const captionHeight = captionEl ? measure(captionEl) + 12 : 0;
+          const maxImgH = Math.max(80, availableHeight - captionHeight);
+          img.style.maxHeight = `${maxImgH}px`;
+          img.style.width = "auto";
+          img.style.objectFit = "contain";
+          elementHeight = measure(cloned);
 
           currentSlide.appendChild(cloned);
           currentHeight += elementHeight;
+          continue;
+        }
+
+        // 코드블록: 큰 코드는 항상 새 페이지, 작은 코드는 주변 콘텐츠와 함께 페이지네이션
+        if (cloned.hasAttribute("data-code-block")) {
+          const codeIsLarge =
+            elementHeight > availableHeight * codeBlockSplitRatio;
+
+          if (codeIsLarge) {
+            if (currentSlide.children.length > 0) {
+              [currentSlide, currentHeight] = flush(currentSlide);
+            }
+
+            if (elementHeight > availableHeight) {
+              const preEl = cloned.querySelector("pre");
+              const code = preEl?.textContent ?? "";
+              const language =
+                cloned.dataset.codeLanguage ??
+                cloned.querySelector("[data-code-label],.uppercase")
+                  ?.textContent ??
+                "";
+              const preview = document.createElement("div");
+              preview.className = "journal-slide__sample";
+              preview.textContent = code.split("\n").slice(0, 5).join("\n");
+              cloned.replaceChildren(preview);
+              cloned.className = "journal-slide__snippet";
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.setAttribute("aria-haspopup", "dialog");
+              btn.className = "sj-button sj-button--primary";
+              btn.textContent = "코드 전체 보기";
+              btn.setAttribute("data-presentation-code-fullscreen", "");
+              btn.setAttribute("data-code-text", code);
+              btn.setAttribute("data-code-language", language);
+              cloned.appendChild(btn);
+              elementHeight = measure(cloned);
+            }
+
+            currentSlide.appendChild(cloned);
+            currentHeight += elementHeight;
+            continue;
+          }
+
+          if (
+            currentHeight + elementHeight > availableHeight &&
+            currentSlide.children.length > 0
+          ) {
+            [currentSlide, currentHeight] = flush(currentSlide);
+          }
+          currentSlide.appendChild(cloned);
+          currentHeight += elementHeight;
+          continue;
+        }
+
+        if (
+          SPLITTABLE_LIST_TAGS.has(element.tagName) &&
+          currentHeight + elementHeight > availableHeight
+        ) {
+          if (
+            currentSlide.children.length > 0 &&
+            elementHeight > availableHeight * 0.5
+          ) {
+            [currentSlide, currentHeight] = flush(currentSlide);
+          }
+
+          const listItems = Array.from(cloned.children);
+          for (const [index, li] of listItems.entries()) {
+            const liHeight = measure(li);
+
+            if (
+              currentHeight + liHeight > availableHeight &&
+              currentSlide.children.length > 0
+            ) {
+              [currentSlide, currentHeight] = flush(currentSlide);
+            }
+
+            let listWrapper = currentSlide.querySelector(
+              `:scope > ${element.tagName.toLowerCase()}:last-child`,
+            );
+            if (!listWrapper) {
+              listWrapper = document.createElement(
+                element.tagName.toLowerCase(),
+              );
+              listWrapper.className = cloned.className;
+              listWrapper.setAttribute(
+                "data-slide-source",
+                cloned.dataset.slideSource,
+              );
+              if (element.tagName === "OL")
+                listWrapper.setAttribute(
+                  "start",
+                  String((element as HTMLOListElement).start + index),
+                );
+              currentSlide.appendChild(listWrapper);
+            }
+            listWrapper.appendChild(li.cloneNode(true));
+            currentHeight += liHeight;
+          }
           continue;
         }
 
@@ -339,64 +420,18 @@ export function extractSlides(
         ) {
           [currentSlide, currentHeight] = flush(currentSlide);
         }
+
         currentSlide.appendChild(cloned);
         currentHeight += elementHeight;
-        continue;
       }
 
-      if (
-        SPLITTABLE_LIST_TAGS.has(element.tagName) &&
-        currentHeight + elementHeight > availableHeight
-      ) {
-        if (
-          currentSlide.children.length > 0 &&
-          elementHeight > availableHeight * 0.5
-        ) {
-          [currentSlide, currentHeight] = flush(currentSlide);
-        }
-
-        const listItems = Array.from(cloned.children);
-        for (const li of listItems) {
-          const liHeight = measure(li);
-
-          if (
-            currentHeight + liHeight > availableHeight &&
-            currentSlide.children.length > 0
-          ) {
-            [currentSlide, currentHeight] = flush(currentSlide);
-          }
-
-          let listWrapper = currentSlide.querySelector(
-            `:scope > ${element.tagName.toLowerCase()}:last-child`,
-          );
-          if (!listWrapper) {
-            listWrapper = document.createElement(element.tagName.toLowerCase());
-            listWrapper.className = cloned.className;
-            currentSlide.appendChild(listWrapper);
-          }
-          listWrapper.appendChild(li.cloneNode(true));
-          currentHeight += liHeight;
-        }
-        continue;
+      if (currentSlide.children.length > 0) {
+        slides.push(currentSlide);
       }
-
-      if (
-        currentHeight + elementHeight > availableHeight &&
-        currentSlide.children.length > 0
-      ) {
-        [currentSlide, currentHeight] = flush(currentSlide);
-      }
-
-      currentSlide.appendChild(cloned);
-      currentHeight += elementHeight;
     }
-
-    if (currentSlide.children.length > 0) {
-      slides.push(currentSlide);
-    }
+  } finally {
+    measurer.remove();
   }
-
-  document.body.removeChild(measurer);
 
   return slides;
 }

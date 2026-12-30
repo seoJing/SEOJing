@@ -33,14 +33,14 @@ export default function OpsAnalyticsPage() {
   }, []);
   if (!summary) {
     return (
-      <main className="mx-auto max-w-6xl px-4 py-16 text-zinc-950 dark:text-zinc-50">
+      <div className="mx-auto max-w-6xl px-4 py-16 text-zinc-950 dark:text-zinc-50">
         <h1 className="text-3xl font-bold">SEOJing 분석</h1>
         <p className="mt-5 rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
           {error
             ? `운영 지표를 가져오지 못했습니다: ${error}`
             : "운영 지표를 불러오는 중입니다."}
         </p>
-      </main>
+      </div>
     );
   }
   const reading = summary.reading_metrics;
@@ -50,7 +50,7 @@ export default function OpsAnalyticsPage() {
   );
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 text-zinc-950 dark:text-zinc-50">
+    <div className="mx-auto max-w-6xl px-4 py-10 text-zinc-950 dark:text-zinc-50">
       <section className="rounded-3xl border border-zinc-200 bg-white/80 p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950/70 md:p-8">
         <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
           Internal ops · {authLabel()}
@@ -277,7 +277,7 @@ export default function OpsAnalyticsPage() {
           )}
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

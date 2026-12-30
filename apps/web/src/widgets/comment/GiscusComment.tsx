@@ -1,7 +1,7 @@
 "use client";
 
 import { lazy, Suspense } from "react";
-import { useTheme } from "@app/ui";
+import { useTheme } from "@app/ui/theme";
 import { GISCUS_CONFIG } from "@/shared/config/giscus";
 
 const Giscus = lazy(() => import("@giscus/react"));
@@ -11,7 +11,7 @@ export function GiscusComment({ slug }: { slug: string }) {
   const { resolvedTheme } = useTheme();
   return (
     <div id="comments" aria-label="글 댓글">
-      <p className="mb-3 text-xs text-gray-500">
+      <p className="mb-3 text-sm text-(--sj-color-ink-muted)">
         댓글은 GitHub Discussions에서 제공합니다.
       </p>
       <Suspense fallback={<p role="status">댓글을 불러오는 중…</p>}>

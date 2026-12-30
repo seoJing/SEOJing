@@ -15,6 +15,16 @@ function isBlogPath(pathname: string): boolean {
   return pathname === "/blog" || pathname.startsWith("/blog/");
 }
 
+export function isPublicPagePath(pathname: string) {
+  return (
+    isBlogPath(pathname) ||
+    pathname === "/" ||
+    pathname === "/design-system" ||
+    pathname === "/portfolio" ||
+    pathname === "/skills"
+  );
+}
+
 export function isPublicPageCacheRequest(request: Request): boolean {
   if (request.method !== "GET") return false;
   if (
@@ -27,16 +37,9 @@ export function isPublicPageCacheRequest(request: Request): boolean {
   }
 
   const url = new URL(request.url);
-  if (
-    !isBlogPath(url.pathname) &&
-    url.pathname !== "/" &&
-    url.pathname !== "/portfolio" &&
-    url.pathname !== "/skills"
-  ) {
-    return false;
-  }
-  // These pages have no server-side query state. Only vinext's RSC variant
-  // parameter is expected; arbitrary queries are not cached.
+  if (!isPublicPagePath(url.pathname)) return false;
+  // Filters and reading lists have query-specific results. Only the transport
+  // parameter may share the plain page cache.
   return [...url.searchParams.keys()].every((key) => key === "_rsc");
 }
 
@@ -88,8 +91,10 @@ export async function servePublicPageWithCache(
 ): Promise<Response> {
   if (!isPublicPageCacheRequest(request) || !workerVersion) return render();
 
+  const pathname = new URL(request.url).pathname;
   let revision = workerVersion;
-  if (isBlogPath(new URL(request.url).pathname)) {
+  // The resume includes the three newest public articles.
+  if (isBlogPath(pathname) || pathname === "/") {
     try {
       const row = await db
         .prepare(
@@ -108,7 +113,6 @@ export async function servePublicPageWithCache(
   // An article can temporarily still resolve via the backend fallback after
   // its D1 snapshot was removed for unpublication. Never cache that 200 under
   // the new revision. A folder is safe when D1 has published descendants.
-  const pathname = new URL(request.url).pathname;
   if (pathname.startsWith("/blog/")) {
     try {
       const slug = decodeURIComponent(pathname.slice("/blog/".length));

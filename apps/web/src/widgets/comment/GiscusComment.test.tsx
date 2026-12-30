@@ -9,7 +9,7 @@ vi.mock("@giscus/react", () => ({
     return <iframe title="Comments" data-term={props.term} />;
   },
 }));
-vi.mock("@app/ui", () => ({
+vi.mock("@app/ui/theme", () => ({
   useTheme: () => ({ resolvedTheme: "dark" }),
   Modal: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
     open ? <div role="dialog">{children}</div> : null,

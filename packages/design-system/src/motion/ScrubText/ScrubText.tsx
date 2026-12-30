@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef } from "react";
-import { gsap, prefersReducedMotion, SplitText, useGSAP } from "../gsap";
+import { gsap, prefersReducedMotion, SplitText, useGSAP } from "../gsap.js";
 
-/** 스크롤에 맞춰 글자가 하나씩 진해지는 텍스트 (opacity .3 → 1, scrub). */
+/** 스크롤에 맞춰 글자가 하나씩 진해지는 텍스트 (opacity .72 → 1, scrub). */
 export function ScrubText({
   contentKey,
   ...props
@@ -23,7 +23,7 @@ function ScrubTextContent({ children, className }: AnimatedTextProps) {
       const el = ref.current;
       if (!el || prefersReducedMotion()) return;
       const split = SplitText.create(el, { type: "chars,words" });
-      gsap.set(split.chars, { opacity: 0.3 });
+      gsap.set(split.chars, { opacity: 0.72 });
       gsap
         .timeline({
           defaults: { ease: "power3.out" },

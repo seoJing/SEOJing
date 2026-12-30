@@ -9,14 +9,11 @@ The immutable pre-retirement archive remains outside this repository at /Users/s
 - Public /blog index/detail, sitemap, RSS, llms.txt, search/explorer, presentation and reading progress/history.
 - Protected /ops/articles list/editor backed by native DOCUMENT/BLOCKS content.
 - Backend article fallback, D1 public snapshot synchronization, Giscus, and all referenced public assets.
-- src/shared/content/resume-document.json is the native resume source. The old content/resume.mdx is not required by a route.
-- Presentation/TTS assets and generators remain because presentation export consumes them.
-- The TTS generator accepts an explicit native article export only: run
-  `pnpm generate:tts -- --input /private/path/articles.json`. Every slug,
-  title and DOCUMENT node is validated and all manifests are built before any
-  existing generated JSON/transcript is touched. It does not read
-  `apps/web/content` or make network requests.
-- Historical analytics reporting remains; old event names do not reactivate retired routes.
+- The live resume is defined in [site.ts](../apps/web/src/features/resume/content/site.ts). The [previous JSON document](archive/resume-document-2026-10.json) remains for historical reference.
+- [Native exports](editorial-redesign.md) use an explicit CMS document array for PPTX and narration transcripts. They write to `apps/web/.local` by default and preserve existing files on invalid input. Neither job reads source files from the old content directory.
+- The old public TTS tree contained 593 files. Those JSON and transcript paths have been retired. An earlier copy remains in Git at `cca610d`. Check publication status before restoring any individual document.
+- Existing published summary videos and their original caption files are retained. The browser also has WebVTT tracks. The editor can render new videos locally without publishing them.
+- Public design-system examples are at `/design-system`. The React source package remains private.
 
 ## Deterministic local gates
 

@@ -47,6 +47,7 @@ export function articleJsonLd(
     dateModified: frontmatter.updated ?? frontmatter.date,
     author: {
       "@type": "Person",
+      "@id": absoluteUrl("/#person"),
       name: siteConfig.author.name,
       url: siteConfig.author.url,
     },
@@ -58,7 +59,7 @@ export function articleJsonLd(
         url: absoluteUrl(siteConfig.logoPath),
       },
     },
-    image: [absoluteUrl(siteConfig.logoPath)],
+    image: [absoluteUrl(frontmatter.cover?.src || siteConfig.logoPath)],
     keywords: frontmatter.tags,
     inLanguage: siteConfig.language,
   };

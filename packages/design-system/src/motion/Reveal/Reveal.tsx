@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { gsap, prefersReducedMotion, useGSAP } from "../gsap";
+import { gsap, prefersReducedMotion, useGSAP } from "../gsap.js";
 
 /** 스크롤 진입 시 페이드업. JS가 없거나 reduced-motion이면 그냥 보입니다. */
 export function Reveal({

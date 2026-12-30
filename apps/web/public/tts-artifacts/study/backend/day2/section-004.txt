@@ -1,1 +1,0 @@
-이 Controller 안의 API들은 기본적으로 /api/posts로 시작합니다.

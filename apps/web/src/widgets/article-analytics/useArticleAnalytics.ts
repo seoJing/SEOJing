@@ -1,5 +1,6 @@
 "use client";
 
+import { observeReadingPosition } from "@/shared/content/reading-position";
 import { useEffect, useMemo, useRef } from "react";
 import {
   ANALYTICS_ENDPOINT,
@@ -37,31 +38,6 @@ declare global {
       language?: string;
       copiedChars?: number;
       blockId?: string;
-    }>;
-    "seojing:qa-interaction": CustomEvent<{
-      action: "answer_shown" | "insufficient_context" | "invalid_request";
-      question_length_bucket: "1-40" | "41-120" | "121+";
-    }>;
-    "seojing:tts-interaction": CustomEvent<{
-      action:
-        | "manifest_loaded"
-        | "artifact_select"
-        | "play"
-        | "pause"
-        | "ended"
-        | "speed_change";
-      slug?: string;
-      artifact_id?: string;
-      artifact_kind?: "summary-2m" | "core-5m" | "section";
-      section_id?: string;
-      section_heading?: string;
-      playback_rate?: number;
-      audio_status?: string;
-      available_artifact_kinds?: string[];
-      section_artifact_count?: number;
-      duration_seconds_bucket?: string;
-      position_seconds_bucket?: string;
-      progress_percent_bucket?: string;
     }>;
   }
 }
@@ -162,33 +138,6 @@ function codeBlockId(block: Element | null, contentSlug: string) {
   return `code_${contentSlug}_${index + 1}`.replace(/[^a-zA-Z0-9_-]/g, "_");
 }
 
-function safeShortString(value: unknown) {
-  if (typeof value !== "string") return undefined;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed.slice(0, 120) : undefined;
-}
-
-function safePlaybackRate(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value)
-    ? Math.round(value * 100) / 100
-    : undefined;
-}
-
-function safeCount(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0
-    ? Math.floor(value)
-    : undefined;
-}
-
-function safeStringArray(value: unknown) {
-  if (!Array.isArray(value)) return undefined;
-  const safeValues = value
-    .filter((item): item is string => typeof item === "string")
-    .map((item) => item.slice(0, 40))
-    .slice(0, 12);
-  return safeValues.length > 0 ? safeValues : undefined;
-}
-
 export function useArticleAnalytics({
   slug,
   title,
@@ -207,8 +156,6 @@ export function useArticleAnalytics({
     };
   }, [slug]);
 
-  const sessionIdRef = useRef<string | null>(null);
-  const articleRef = useRef<HTMLElement | null>(null);
   const activeSectionRef = useRef<{
     id: string;
     heading: string;
@@ -227,9 +174,7 @@ export function useArticleAnalytics({
     }
 
     const sessionId = readOrCreateSessionId(storage);
-    sessionIdRef.current = sessionId;
     const article = document.querySelector<HTMLElement>(articleSelector);
-    articleRef.current = article;
     if (!article) return;
 
     const emit = (
@@ -257,28 +202,18 @@ export function useArticleAnalytics({
 
     const headings = assignSectionMetadata(article, slug);
     const sentDepths = new Set<number>();
-    let ticking = false;
-
-    const handleScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        const rect = article.getBoundingClientRect();
-        const total = Math.max(1, rect.height - window.innerHeight);
-        const progress = Math.min(
-          100,
-          Math.max(0, Math.round((-rect.top / total) * 100)),
-        );
-        for (const depth of scrollDepthMilestones(progress, sentDepths)) {
-          sentDepths.add(depth);
-          emit("scroll_depth", {
-            max_depth_percent: depth,
-            reading_ms: Math.round(performance.now() - startedAt),
-          });
-        }
-        ticking = false;
-      });
-    };
+    const surface =
+      article.closest<HTMLElement>("[data-article-surface]") ?? article;
+    const reader = surface.closest(".journal-reader") ?? surface;
+    const stopReading = observeReadingPosition(surface, ({ bodyPercent }) => {
+      for (const depth of scrollDepthMilestones(bodyPercent, sentDepths)) {
+        sentDepths.add(depth);
+        emit("scroll_depth", {
+          max_depth_percent: depth,
+          reading_ms: Math.round(performance.now() - startedAt),
+        });
+      }
+    });
 
     const leaveActiveSection = (action: "leave" | "heartbeat" = "leave") => {
       const active = activeSectionRef.current;
@@ -342,6 +277,7 @@ export function useArticleAnalytics({
     const handleCodeCopy = (event: WindowEventMap["seojing:code-copy"]) => {
       const target = event.target instanceof Element ? event.target : null;
       const block = target?.closest("[data-code-block]") ?? null;
+      if (!block || !article.contains(block)) return;
       emit(
         "code_copy",
         {
@@ -353,109 +289,29 @@ export function useArticleAnalytics({
       );
     };
 
-    const handleQaInteraction = (event: Event) => {
-      if (!(event instanceof CustomEvent)) return;
-      const { action, question_length_bucket: questionLengthBucket } =
-        event.detail ?? {};
-      const validAction = [
-        "answer_shown",
-        "insufficient_context",
-        "invalid_request",
-      ].includes(action);
-      const validBucket = ["1-40", "41-120", "121+"].includes(
-        questionLengthBucket,
-      );
-      if (!validAction || !validBucket) return;
-
-      emit("qa_interaction", {
-        action,
-        question_length_bucket: questionLengthBucket,
-      });
-    };
-
-    const handleTtsInteraction = (event: Event) => {
-      if (!(event instanceof CustomEvent)) return;
-      const detail = event.detail ?? {};
-      const validAction = [
-        "manifest_loaded",
-        "artifact_select",
-        "play",
-        "pause",
-        "ended",
-        "speed_change",
-      ].includes(detail.action);
-      const validKind =
-        detail.artifact_kind === undefined ||
-        ["summary-2m", "core-5m", "section"].includes(detail.artifact_kind);
-      if (!validAction || !validKind) return;
-
-      emit(
-        "tts_interaction",
-        {
-          action: detail.action,
-          artifact_id: safeShortString(detail.artifact_id),
-          artifact_kind: detail.artifact_kind,
-          playback_rate: safePlaybackRate(detail.playback_rate),
-          audio_status: safeShortString(detail.audio_status),
-          available_artifact_kinds: safeStringArray(
-            detail.available_artifact_kinds,
-          ),
-          section_artifact_count: safeCount(detail.section_artifact_count),
-          duration_seconds_bucket: safeShortString(
-            detail.duration_seconds_bucket,
-          ),
-          position_seconds_bucket: safeShortString(
-            detail.position_seconds_bucket,
-          ),
-          progress_percent_bucket: safeShortString(
-            detail.progress_percent_bucket,
-          ),
-        },
-        typeof detail.section_id === "string"
-          ? {
-              id: detail.section_id,
-              heading:
-                safeShortString(detail.section_heading) ?? detail.section_id,
-            }
-          : undefined,
-      );
-    };
-
-    const handleClick = (event: MouseEvent) => {
+    const handleClick = (event: Event) => {
       const target = event.target instanceof Element ? event.target : null;
-      const link = target?.closest<HTMLAnchorElement>(
-        'a[href^="#"], [data-toc-target]',
-      );
-      if (!link || !article.contains(link)) return;
-      const targetId =
-        link.getAttribute("data-toc-target") ??
-        link.getAttribute("href")?.replace(/^#/, "");
+      const link = target?.closest<HTMLElement>("[data-toc-target]");
+      const id = link?.dataset.tocTarget;
+      const heading = id ? document.getElementById(id) : null;
+      if (!heading || !article.contains(heading)) return;
       emit(
         "toc_interaction",
-        { action: "jump", target_section_id: targetId || undefined },
-        metadataForElement(link),
+        { action: "jump", target_section_id: id },
+        metadataForElement(heading),
       );
     };
 
     const handlePageHide = () => leaveActiveSection("leave");
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("seojing:code-copy", handleCodeCopy);
-    window.addEventListener("seojing:qa-interaction", handleQaInteraction);
-    window.addEventListener("seojing:tts-interaction", handleTtsInteraction);
-    article.addEventListener("click", handleClick);
+    reader.addEventListener("click", handleClick);
     window.addEventListener("pagehide", handlePageHide, { once: true });
-    handleScroll();
 
     return () => {
-      window.removeEventListener("scroll", handleScroll);
+      stopReading();
       window.removeEventListener("seojing:code-copy", handleCodeCopy);
-      window.removeEventListener("seojing:qa-interaction", handleQaInteraction);
-      window.removeEventListener(
-        "seojing:tts-interaction",
-        handleTtsInteraction,
-      );
-      article.removeEventListener("click", handleClick);
+      reader.removeEventListener("click", handleClick);
       window.removeEventListener("pagehide", handlePageHide);
       window.clearInterval(heartbeat);
       observer.disconnect();

@@ -1,5 +1,10 @@
 import * as React from "react";
-import { ArticleImage, ArticleQuiz, ArticleQuizItem, CodeBlock } from "@app/ui";
+import {
+  ArticleImage,
+  ArticleQuiz,
+  ArticleQuizItem,
+  CodeBlock,
+} from "@app/ui/article";
 import { BackendArticleDocument } from "./backend-article-document";
 import type { BackendArticleApiResponse } from "./article-adapter";
 const backendArticleHtmlClassName = "article-prose backend-article-html";
@@ -14,18 +19,18 @@ export function BackendArticleBlocksContent({
 }: {
   article: BackendArticleApiResponse;
 }) {
-  const blocks = article.body.blocks?.slice().sort(sortBackendBlocks) ?? [];
-
   if (article.body.document) {
     return React.createElement(BackendArticleDocument, {
       document: article.body.document,
     });
   }
 
+  const blocks = article.body.blocks?.slice().sort(sortBackendBlocks) ?? [];
   if (blocks.length === 0) {
     return React.createElement("div", {
       className: backendArticleHtmlClassName,
       "data-backend-article-html": article.slug,
+      "data-presentation-content": true,
       dangerouslySetInnerHTML: { __html: article.body.html },
     });
   }
@@ -35,6 +40,7 @@ export function BackendArticleBlocksContent({
     {
       className: "article-prose",
       "data-backend-article-blocks": article.slug,
+      "data-presentation-content": true,
     },
     blocks.map((block, index) => renderBackendArticleBlock(block, index)),
   );
@@ -328,7 +334,12 @@ interface MarkdownTableData {
 
 function MarkdownTable({ table }: { table: MarkdownTableData }) {
   return (
-    <div className="article-table-scroll my-8 overflow-x-auto">
+    <div
+      className="article-table-scroll my-8 overflow-x-auto"
+      tabIndex={0}
+      role="region"
+      aria-label="본문 표"
+    >
       <table>
         <thead>
           <tr>

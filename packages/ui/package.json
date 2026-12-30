@@ -5,7 +5,11 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./theme": "./src/theme/index.ts",
+    "./article": "./src/article/index.ts",
+    "./file-explorer": "./src/file-explorer/index.ts",
+    "./modal": "./src/modal/index.ts"
   },
   "scripts": {
     "sb": "storybook dev -p 6006",

@@ -1,0 +1,78 @@
+.video-studio {
+  border-top: 1px solid var(--sj-color-line);
+  padding-block: 1.5rem;
+  margin-top: 1.25rem;
+  font-family: var(--sj-font-body);
+  color: var(--sj-color-ink);
+  h3 {
+    font: 700 1.125rem/1.5 var(--sj-font-heading);
+  }
+  p {
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: var(--sj-color-ink-muted);
+    margin: 0.625rem 0 1rem;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  canvas,
+  video {
+    width: 100%;
+    height: auto;
+    max-width: 17rem;
+    border-radius: var(--sj-radius-sm);
+    margin-inline: auto;
+  }
+  fieldset {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+  legend {
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+  }
+  progress {
+    margin-top: 1rem;
+    accent-color: var(--sj-color-primary);
+    width: 100%;
+  }
+}
+.video-studio__work {
+  margin-top: 1.5rem;
+  display: grid;
+  grid-template-columns: minmax(11rem, 30%) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+.video-studio__actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+@media (max-width: 42rem) {
+  .video-studio__work {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.video-script {
+  margin-top: 1rem;
+  border-top: 1px solid var(--sj-color-line);
+  padding-top: 0.5rem;
+  .sj-field,
+  .sj-copy {
+    margin-block: 0.875rem;
+  }
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 16rem;
+    overflow: auto;
+    border: 1px solid var(--sj-color-line);
+    border-radius: var(--sj-radius-xs);
+    padding: 0.875rem;
+    font: 400 0.875rem/1.65 var(--sj-font-body);
+  }
+}

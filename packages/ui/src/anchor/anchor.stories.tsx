@@ -6,7 +6,7 @@ const meta: Meta<typeof Anchor> = {
   component: Anchor,
   argTypes: {
     variant: { control: "select", options: ["default", "subtle", "muted"] },
-    external: { control: "boolean" },
+    external: { control: "text" },
   },
 };
 
@@ -38,8 +38,7 @@ export const Variants: Story = {
 
 export const External: Story = {
   args: {
-    href: "https://example.com",
-    external: true,
+    external: "https://example.com",
     children: "외부 링크 (새 탭에서 열림)",
   },
 };

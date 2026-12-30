@@ -1,60 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ArticleOutlineGroup } from "./backend-article-document";
+import { observeReadingPosition } from "./reading-position";
+import type { ArticleOutlineGroup } from "./native-document";
 
 export function ArticleOutline({ groups }: { groups: ArticleOutlineGroup[] }) {
   const nav = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState<string>();
 
   useEffect(() => {
-    const headings = groups
-      .flatMap(({ id, children }) => [id, ...children.map((child) => child.id)])
-      .map((id) => document.getElementById(id))
-      .filter((heading) => heading !== null);
-    let frame = 0;
-
-    function update() {
-      frame = 0;
-      const first = headings[0];
-      if (!nav.current?.offsetWidth || !first) return;
-      const scroller = document.scrollingElement ?? document.documentElement;
-      const maxScroll = scroller.scrollHeight - scroller.clientHeight;
-      if (maxScroll > 0 && maxScroll - scroller.scrollTop <= 1) {
-        setCurrent(headings.at(-1)?.id);
-        return;
-      }
-
-      const line = parseFloat(getComputedStyle(first).scrollMarginTop) + 2;
-      let active: string | undefined;
-      for (const heading of headings) {
-        if (heading.getBoundingClientRect().top > line) break;
-        active = heading.id;
-      }
-      setCurrent(active);
-    }
-
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-
-    schedule();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    window.addEventListener("hashchange", schedule);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("hashchange", schedule);
-    };
+    const article = nav.current
+      ?.closest(".journal-reader")
+      ?.querySelector<HTMLElement>("[data-article-surface]");
+    if (!article) return;
+    return observeReadingPosition(article, ({ heading }) =>
+      setCurrent(heading),
+    );
   }, [groups]);
 
   function link({ id, text }: { id: string; text: string }) {
     return (
       <a
         href={`#${encodeURIComponent(id)}`}
+        data-toc-target={id}
         aria-current={current === id ? "location" : undefined}
+        onClick={() => setOpen(false)}
       >
         {text}
       </a>
@@ -63,8 +34,16 @@ export function ArticleOutline({ groups }: { groups: ArticleOutlineGroup[] }) {
 
   return (
     <nav className="article-outline" aria-label="이 글의 목차" ref={nav}>
-      <p className="mb-2 px-2 font-semibold text-foreground">목차</p>
-      <ul>
+      <p>이 글의 목차</p>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="outline-items"
+        onClick={() => setOpen(!open)}
+      >
+        목차 <span aria-hidden="true">{open ? "−" : "+"}</span>
+      </button>
+      <ul data-open={open} id="outline-items">
         {groups.map((group) => (
           <li key={group.id}>
             {link(group)}

@@ -20,19 +20,20 @@ export const Default: Story = {
     size: "md",
     variant: "solid",
     children: <IoAdd />,
+    "aria-label": "추가",
   },
 };
 
 export const Sizes: Story = {
   render: () => (
     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-      <IconButton size="sm">
+      <IconButton aria-label="추가" size="sm">
         <IoAdd />
       </IconButton>
-      <IconButton size="md">
+      <IconButton aria-label="추가" size="md">
         <IoAdd />
       </IconButton>
-      <IconButton size="lg">
+      <IconButton aria-label="추가" size="lg">
         <IoAdd />
       </IconButton>
     </div>
@@ -42,16 +43,16 @@ export const Sizes: Story = {
 export const Solid: Story = {
   render: () => (
     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-      <IconButton variant="solid">
+      <IconButton aria-label="검색" variant="solid">
         <IoSearch />
       </IconButton>
-      <IconButton variant="solid">
+      <IconButton aria-label="좋아요" variant="solid">
         <IoHeart />
       </IconButton>
-      <IconButton variant="solid">
+      <IconButton aria-label="설정" variant="solid">
         <IoSettings />
       </IconButton>
-      <IconButton variant="solid">
+      <IconButton aria-label="닫기" variant="solid">
         <IoClose />
       </IconButton>
     </div>
@@ -61,16 +62,16 @@ export const Solid: Story = {
 export const Outline: Story = {
   render: () => (
     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-      <IconButton variant="outline">
+      <IconButton aria-label="검색" variant="outline">
         <IoSearch />
       </IconButton>
-      <IconButton variant="outline">
+      <IconButton aria-label="좋아요" variant="outline">
         <IoHeart />
       </IconButton>
-      <IconButton variant="outline">
+      <IconButton aria-label="설정" variant="outline">
         <IoSettings />
       </IconButton>
-      <IconButton variant="outline">
+      <IconButton aria-label="닫기" variant="outline">
         <IoClose />
       </IconButton>
     </div>
@@ -80,16 +81,16 @@ export const Outline: Story = {
 export const Ghost: Story = {
   render: () => (
     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-      <IconButton variant="ghost">
+      <IconButton aria-label="검색" variant="ghost">
         <IoSearch />
       </IconButton>
-      <IconButton variant="ghost">
+      <IconButton aria-label="좋아요" variant="ghost">
         <IoHeart />
       </IconButton>
-      <IconButton variant="ghost">
+      <IconButton aria-label="설정" variant="ghost">
         <IoSettings />
       </IconButton>
-      <IconButton variant="ghost">
+      <IconButton aria-label="닫기" variant="ghost">
         <IoClose />
       </IconButton>
     </div>
@@ -99,13 +100,13 @@ export const Ghost: Story = {
 export const Disabled: Story = {
   render: () => (
     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-      <IconButton variant="solid" disabled>
+      <IconButton aria-label="추가" variant="solid" disabled>
         <IoAdd />
       </IconButton>
-      <IconButton variant="outline" disabled>
+      <IconButton aria-label="추가" variant="outline" disabled>
         <IoAdd />
       </IconButton>
-      <IconButton variant="ghost" disabled>
+      <IconButton aria-label="추가" variant="ghost" disabled>
         <IoAdd />
       </IconButton>
     </div>
