@@ -1,3 +1,4 @@
+import { cx } from "./cx.js";
 import type { ButtonHTMLAttributes } from "react";
 
 export type SwitchSize = "sm" | "md";
@@ -10,10 +11,6 @@ export interface SwitchProps extends Omit<
   label?: string;
   description?: string;
   size?: SwitchSize;
-}
-
-function cx(...classes: Array<string | false | null | undefined>) {
-  return classes.filter(Boolean).join(" ");
 }
 
 export function Switch({

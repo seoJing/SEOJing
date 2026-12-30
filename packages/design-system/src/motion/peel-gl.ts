@@ -3,8 +3,8 @@
  * 표면은 DOM 캡처 텍스처, 뒷면은 종이색 + 윗부분의 접착 띠, 법선 기반 조명, 벽 그림자(지터링 다중 샘플).
  */
 
-import { peelRegion } from "./peel-region";
-import { assertPeelGrid } from "./peel-sim";
+import { peelRegion } from "./peel-region.js";
+import { assertPeelGrid } from "./peel-sim.js";
 
 const UNIFORMS = [
   "uSize",

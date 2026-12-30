@@ -1,5 +1,7 @@
 # SEOJing PPTX export spike + TTS script bridge
 
+> 현재 발표 자료와 낭독 원고는 CMS 공개본 JSON에서 생성한다. 이 문서의 MDX 경로와 명령은 초기 실험 기록이다. [현재 구조와 사용법](editorial-redesign.md)을 참고한다.
+
 ## 결론
 
 PPTX export는 `pptxgenjs` 기반의 lightweight scene deck으로 가능하다. 기존 웹 프레젠테이션 DOM을 픽셀 단위로 캡처하는 방식이 아니라, MDX의 H1/H2/H3 구간을 발표 scene으로 재구성하고 각 scene을 PPTX slide + speaker notes로 내보내는 방식이 현실적이다.

@@ -1,5 +1,7 @@
 # SEOJing TTS local audio API MVP
 
+> 로컬 합성 실험의 기록이다. 현재 웹에서 낭독 플레이어와 합성 API는 제공하지 않는다. 공개 원고로 텍스트와 매니페스트를 만들 수 있다. [현재 구조와 사용법](editorial-redesign.md)을 참고한다.
+
 작성일: 2026-06-08
 관련 티켓: local #66
 상태: MVP direction

@@ -1,5 +1,7 @@
 # SEOJing content image asset policy
 
+> 아래는 MDX 시기의 자산 관리 기록이다. 현재 대표 이미지와 영상 연결은 CMS의 문서 필드에서 관리한다. [현재 구조와 사용법](editorial-redesign.md)을 참고한다.
+
 작성일: 2026-06-08
 관련 티켓: local #63 / kanban t_4e165272
 상태: Phase 2+ 적용 기준

@@ -17,7 +17,7 @@ import {
   IoChevronForward,
 } from "react-icons/io5";
 import { cn } from "@app/utils";
-import { IconButton } from "../icon-button";
+import { IconAction, CodePanel, CodeViewer } from "@app/design-system";
 import type { CodeBlockProps } from "./article.types";
 
 /** HTML 태그 제거 + 엔티티 디코딩 → 순수 텍스트 */
@@ -73,122 +73,14 @@ function processHiddenSections(html: string): CodeSegment[] {
   return segments;
 }
 
-const LONG_PRESS_MS = 1500;
-
-export function FullscreenView({
-  language,
-  onClose,
-  children,
-  rotate,
-  zIndex = 50,
-}: {
-  language?: string;
-  onClose: () => void;
-  children: ReactNode;
-  rotate?: boolean;
-  zIndex?: number;
-}) {
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [pressing, setPressing] = useState(false);
-
-  const [shouldRotate] = useState(() => {
-    if (rotate != null) return rotate;
-    if (typeof window === "undefined") return false;
-    const short = Math.min(window.innerWidth, window.innerHeight);
-    return short <= 768 && window.innerHeight > window.innerWidth;
-  });
-
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", handleKey);
-
-    return () => {
-      document.body.style.overflow = prev;
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [onClose]);
-
-  const handlePressStart = useCallback(() => {
-    setPressing(true);
-    timerRef.current = setTimeout(() => {
-      setPressing(false);
-      onClose();
-    }, LONG_PRESS_MS);
-  }, [onClose]);
-
-  const handlePressEnd = useCallback(() => {
-    setPressing(false);
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  }, []);
-
-  const rotateStyle = shouldRotate
-    ? ({
-        width: "100dvh",
-        height: "100dvw",
-        top: "50%",
-        left: "50%",
-        transform: "translate(-50%, -50%) rotate(90deg)",
-      } as const)
-    : undefined;
-
-  return (
-    <div
-      className="fixed inset-0 bg-gray-900"
-      style={{ zIndex }}
-      onTouchStart={handlePressStart}
-      onTouchEnd={handlePressEnd}
-      onTouchCancel={handlePressEnd}
-      onMouseDown={handlePressStart}
-      onMouseUp={handlePressEnd}
-      onMouseLeave={handlePressEnd}
-    >
-      <div
-        className={`flex flex-col ${shouldRotate ? "absolute" : "h-full"}`}
-        style={rotateStyle}
-      >
-        <pre className="flex-1 flex flex-col overflow-auto bg-gray-900 p-6 text-base leading-7 text-gray-100 md:py-32 md:px-[25dvw] md:text-2xl md:leading-8 [&>code]:my-auto [&>code]:mx-auto">
-          {children}
-        </pre>
-
-        <div className="flex shrink-0 items-center justify-between bg-gray-800 px-4 py-2">
-          <span className="text-xs md:text-lg font-medium tracking-wide text-gray-400 uppercase">
-            {language}
-          </span>
-          <div className="flex gap-4 shrink-0 items-center justify-between bg-gray-800 px-4 py-2">
-            <span className="text-xs text-gray-500 md:text-lg">
-              {pressing
-                ? "놓지 마세요..."
-                : `화면을 ${LONG_PRESS_MS / 1000}초간 누르면 종료`}
-            </span>
-            <button
-              type="button"
-              className="text-xs md:text-lg text-gray-400 transition-colors hover:text-gray-200"
-              onMouseDown={(e) => e.stopPropagation()}
-              onTouchStart={(e) => e.stopPropagation()}
-              onClick={onClose}
-            >
-              닫기 (ESC)
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+// Retain the original UI entry point while sharing the reader with slides.
+export { CodeViewer as FullscreenView } from "@app/design-system";
 
 /**
  * 코드 블록을 렌더링한다.
  *
  * - `code` prop: HTML 문자열 모드 (shiki 등 하이라이터 출력)
- * - `children` prop: React 노드 모드 (MDX 코드 블록)
+ * - `children` prop: React 노드 모드 (CMS 문서의 코드 블록)
  *
  * 두 가지 모드 모두 복사/전체보기 기능을 지원하며,
  * 코드 가리기(hidden sections)는 `code` 모드에서만 동작한다.
@@ -202,6 +94,11 @@ export function CodeBlock({
   ...props
 }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [revealedSections, setRevealedSections] = useState<Set<number>>(
     new Set(),
@@ -227,9 +124,23 @@ export function CodeBlock({
     if (!text && codeRef.current) {
       text = codeRef.current.textContent ?? "";
     }
-    await navigator.clipboard.writeText(text);
-    window.dispatchEvent(
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyFailed(false);
+    } catch {
+      if (codeRef.current) {
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(codeRef.current);
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+      setCopyFailed(true);
+      return;
+    }
+    codeRef.current?.dispatchEvent(
       new CustomEvent("seojing:code-copy", {
+        bubbles: true,
         detail: {
           language,
           copiedChars: text.length,
@@ -237,7 +148,8 @@ export function CodeBlock({
       }),
     );
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    clearTimeout(copyTimer.current);
+    copyTimer.current = setTimeout(() => setCopied(false), 2000);
   }, [language, textContent]);
 
   const toggleReveal = useCallback((index: number) => {
@@ -286,7 +198,7 @@ export function CodeBlock({
               <button
                 type="button"
                 onClick={() => toggleReveal(i)}
-                className="my-1 flex w-full items-center gap-2 rounded bg-gray-800/60 px-3 py-1.5 text-xs text-gray-500 transition-colors hover:bg-gray-700/80 hover:text-gray-400"
+                className="my-1 flex w-full items-center gap-2 rounded bg-gray-800/60 px-3 py-1.5 text-xs text-gray-300 transition-colors hover:bg-gray-700/80 hover:text-gray-400"
               >
                 {isRevealed ? (
                   <IoChevronDown className="size-3 shrink-0" />
@@ -315,62 +227,55 @@ export function CodeBlock({
   };
 
   return (
-    <div className="my-8" data-code-block data-code-language={language}>
-      {language && (
-        <div className="flex items-center rounded-t-lg bg-gray-800 px-4 py-2 dark:bg-gray-900">
-          <span className="text-xs font-medium tracking-wide text-gray-400 uppercase">
-            {language}
+    <CodePanel
+      className="sj-code-panel--article"
+      data-code-block
+      data-code-language={language}
+      title={language && <span data-code-label>{language}</span>}
+      meta={
+        <>
+          <span role="status">
+            {copied
+              ? "복사했어요"
+              : copyFailed
+                ? "선택한 코드를 복사해 주세요"
+                : ""}
           </span>
-
-          <div className="ml-auto flex items-center gap-1">
-            <IconButton
-              variant="ghost"
-              size="sm"
-              className="text-gray-400 hover:bg-gray-700 hover:text-gray-200"
-              aria-label="전체보기"
-              onClick={() => setFullscreenOpen(true)}
-            >
-              <IoExpand className="size-3.5" />
-            </IconButton>
-
-            <IconButton
-              variant="ghost"
-              size="sm"
-              className="text-gray-400 hover:bg-gray-700 hover:text-gray-200"
-              aria-label="코드 복사"
-              onClick={handleCopy}
-            >
-              {copied ? (
-                <IoCheckmark className="size-3.5" />
-              ) : (
-                <IoClipboardOutline className="size-3.5" />
-              )}
-            </IconButton>
-          </div>
-        </div>
-      )}
-
-      <pre
-        className={cn(
-          "overflow-x-auto bg-gray-900 p-4 text-sm leading-6 text-gray-100 dark:bg-gray-950",
-          language ? "rounded-b-lg" : "rounded-lg",
-          className,
-        )}
-        {...props}
-      >
+          <IconAction
+            size="sm"
+            label="전체보기"
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true });
+              setFullscreenOpen(true);
+            }}
+          >
+            <IoExpand />
+          </IconAction>
+          <IconAction size="sm" label="코드 복사" onClick={handleCopy}>
+            {copied ? <IoCheckmark /> : <IoClipboardOutline />}
+          </IconAction>
+        </>
+      }
+    >
+      <pre tabIndex={0} className={cn("sj-code", className)} {...props}>
         {renderCodeBody()}
       </pre>
 
       {fullscreenOpen &&
         createPortal(
-          <FullscreenView
+          <CodeViewer
+            text={
+              textContent ||
+              (typeof children === "string" ? children : undefined)
+            }
             language={language}
             onClose={() => setFullscreenOpen(false)}
           >
             {renderFullscreenCode()}
-          </FullscreenView>,
+          </CodeViewer>,
           document.body,
         )}
-    </div>
+    </CodePanel>
   );
 }

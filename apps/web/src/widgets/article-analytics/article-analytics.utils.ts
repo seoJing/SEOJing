@@ -181,7 +181,7 @@ export function isAnalyticsDisabled(
 export function readOrCreateSessionId(
   storage: Pick<Storage, "getItem" | "setItem" | "removeItem">,
   now = Date.now(),
-  randomId = () => crypto.randomUUID(),
+  randomId: () => string = () => crypto.randomUUID(),
 ): string {
   const raw = storage.getItem(ANALYTICS_SESSION_KEY);
   if (raw) {
@@ -214,7 +214,7 @@ export function createAnalyticsEvent(
   event: Record<string, unknown>,
   clientContext?: AnalyticsEventV1["client_context"],
   now = new Date(),
-  randomId = () => crypto.randomUUID(),
+  randomId: () => string = () => crypto.randomUUID(),
 ): AnalyticsEventV1 {
   return {
     schema_version: ANALYTICS_SCHEMA_VERSION,

@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": "./src",
+    "outDir": "./dist/kit",
+    "declarationMap": false,
+    "sourceMap": false,
+    "noEmit": false,
+    "noEmitOnError": true
+  },
+  "include": [
+    "src/index.ts",
+    "src/tokens.ts",
+    "src/motion/index.ts",
+    "src/motion/gsap.ts"
+  ]
+}

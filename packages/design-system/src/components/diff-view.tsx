@@ -1,3 +1,4 @@
+import { cx } from "./cx.js";
 import type { HTMLAttributes, ReactNode } from "react";
 
 export type DiffLineType = "context" | "add" | "delete" | "hunk";
@@ -10,14 +11,13 @@ export interface DiffLine {
   content: string;
 }
 
-export interface DiffViewProps extends HTMLAttributes<HTMLDivElement> {
+export interface DiffViewProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  "title"
+> {
   title?: ReactNode;
   meta?: ReactNode;
   lines: DiffLine[];
-}
-
-function cx(...classes: Array<string | false | null | undefined>) {
-  return classes.filter(Boolean).join(" ");
 }
 
 export function DiffView({

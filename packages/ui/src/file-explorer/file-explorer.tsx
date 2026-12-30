@@ -83,7 +83,7 @@ export function FileExplorer({
       <div
         className={cn(
           "px-4 py-2 text-center",
-          "text-xs text-gray-400 dark:text-gray-500",
+          "text-xs text-(--sj-color-ink-muted)",
           "border-b border-gray-200 dark:border-gray-700",
           "bg-gray-50/50 dark:bg-gray-900/30",
         )}
@@ -103,7 +103,7 @@ export function FileExplorer({
         ))}
         {files.map((file) => (
           <FileItem
-            key={file.name}
+            key={file.href}
             file={file}
             size={size}
             isHighLighting={file.href === wayFindingPath}
@@ -113,7 +113,7 @@ export function FileExplorer({
 
       {/* 빈 상태 */}
       {items.length === 0 && (
-        <div className="flex items-center justify-center py-12 text-gray-400 dark:text-gray-500 text-sm">
+        <div className="flex items-center justify-center py-12 text-(--sj-color-ink-muted) text-sm">
           이 폴더는 비어 있습니다
         </div>
       )}

@@ -1,7 +1,9 @@
 :where(.resume-site) .hero {
   position: relative;
-  height: 54svh;
-  min-height: 20rem;
+  height: clamp(19rem, calc(18vw + 9rem), 31rem);
+  @media (max-width: 47.99rem) {
+    height: clamp(21rem, calc(72vw + 7rem), 30rem);
+  }
 }
 
 :where(.resume-site) .hero-wall {

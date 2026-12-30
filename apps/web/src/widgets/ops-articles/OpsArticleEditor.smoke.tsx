@@ -40,7 +40,6 @@ describe("OpsArticleEditor", () => {
         return Response.json({
           ok: true,
           article,
-          publicReadback: { status: 404 },
         });
       },
     );
@@ -49,12 +48,14 @@ describe("OpsArticleEditor", () => {
     render(<OpsArticleEditor selectedSlug={article.slug} />);
     expect(await screen.findByText("Paragraph")).toBeVisible();
     const visibility = screen.getByRole("button", { name: "비공개 → 공개" });
-    fireEvent.change(screen.getByRole("textbox", { name: "description" }), {
+    expect(visibility).toBeEnabled();
+    fireEvent.change(screen.getByRole("textbox", { name: "글 소개" }), {
       target: { value: "Edited" },
     });
     expect(visibility).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "저장" }));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(visibility).toBeEnabled());
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(
       JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)),
     ).toMatchObject({
@@ -79,7 +80,6 @@ describe("OpsArticleEditor", () => {
             sourceFormat: "MDX",
             sourceText: "# Old post",
           },
-          publicReadback: { status: 404 },
         }),
       ),
     );

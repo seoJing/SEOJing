@@ -10,7 +10,7 @@ export interface SeoContentEntry {
 }
 
 export function flattenContentTree(nodes: ContentTree): SeoContentEntry[] {
-  const entries: SeoContentEntry[] = [];
+  const entries: (SeoContentEntry & { sortTime: number })[] = [];
 
   function walk(currentNodes: ContentTree) {
     for (const node of currentNodes) {
@@ -23,6 +23,7 @@ export function flattenContentTree(nodes: ContentTree): SeoContentEntry[] {
       const slug = node.path.startsWith("/") ? node.path.slice(1) : node.path;
       const slugParts = slug.split("/").filter(Boolean);
       entries.push({
+        sortTime: Date.parse(node.frontmatter.date) || 0,
         slug,
         slugParts,
         path: node.path,
@@ -33,20 +34,9 @@ export function flattenContentTree(nodes: ContentTree): SeoContentEntry[] {
   }
 
   walk(nodes);
-  return entries.sort((a, b) => {
-    const dateCompare = normalizeDate(b.frontmatter.date).localeCompare(
-      normalizeDate(a.frontmatter.date),
-    );
-    return dateCompare || a.slug.localeCompare(b.slug);
-  });
-}
-
-export function findContentEntry(
-  slug: string[],
-  nodes: ContentTree,
-): SeoContentEntry | undefined {
-  const key = slug.join("/");
-  return flattenContentTree(nodes).find((entry) => entry.slug === key);
+  return entries.sort(
+    (a, b) => b.sortTime - a.sortTime || a.slug.localeCompare(b.slug),
+  );
 }
 
 export function normalizeDate(value: string | undefined): string {
@@ -55,39 +45,13 @@ export function normalizeDate(value: string | undefined): string {
   return Number.isNaN(parsed.getTime()) ? value : parsed.toISOString();
 }
 
-export function firstParagraphDescription(source: string): string | undefined {
-  const paragraph = source
-    .split(/\n\s*\n/)
-    .map((block) => block.trim())
-    .find((block) => {
-      if (!block) return false;
-      if (block.startsWith("---")) return false;
-      if (block.startsWith("#")) return false;
-      if (block.startsWith("```")) return false;
-      if (/^<\/?(Paragraph|p)\b/i.test(block)) return true;
-      if (block.startsWith("<")) return false;
-      return true;
-    });
-
-  if (!paragraph) return undefined;
-  return paragraph
-    .replace(/```[\s\S]*?```/g, "")
-    .replace(/<\/?(Paragraph|p)[^>]*>/gi, "")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/[>*_~#]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 160);
-}
-
 export function getArticleDescription(
   frontmatter: SeoContentEntry["frontmatter"],
   source: string,
 ): string {
   return (
     frontmatter.description ||
-    firstParagraphDescription(source) ||
+    source.replace(/\s+/g, " ").trim().slice(0, 160) ||
     siteConfig.description
   );
 }

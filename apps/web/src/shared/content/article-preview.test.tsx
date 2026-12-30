@@ -9,10 +9,10 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 import BlogPostPage from "@/app/(site)/blog/[...slug]/page";
 import { OpsArticleEditor } from "@/widgets/ops-articles/OpsArticleEditor";
-import { loadContent } from "@/shared/config";
+import { getContentTree, loadContent } from "@/shared/config";
 
 vi.mock("@/shared/config", () => ({
-  getContentTree: async () => [],
+  getContentTree: vi.fn(async () => []),
   isSlugFolder: () => false,
   loadContent: vi.fn(),
 }));
@@ -22,10 +22,6 @@ vi.mock("@/widgets/article-analytics", () => ({
 vi.mock("@/widgets/article-toolbar/ArticleToolbar", () => ({
   ArticleToolbar: () => null,
 }));
-vi.mock("@/widgets/post-explorer/PostExplorer", () => ({
-  PostExplorer: () => null,
-}));
-vi.mock("@/widgets/post-grid", () => ({ PostGrid: () => null }));
 vi.mock("@/widgets/ops-articles/NativeDocumentEditor", () => ({
   NativeDocumentEditor: () => null,
   emptyArticleDocument: { type: "doc", content: [] },
@@ -122,7 +118,7 @@ it("renders actual public and editor adapter inputs with identical metadata, rea
   const publicMarkup = view.container.querySelector(
     "[data-article-surface]",
   )!.outerHTML;
-  expect(screen.getByText("3분 읽기")).toBeVisible();
+  expect(screen.getByText("1분 읽기")).toBeVisible();
   view.unmount();
   vi.stubGlobal("fetch", editorFetch(article));
   const preview = render(<OpsArticleEditor selectedSlug={article.slug} />);
@@ -132,7 +128,7 @@ it("renders actual public and editor adapter inputs with identical metadata, rea
   expect(region.querySelector("[data-article-surface]")!.outerHTML).toBe(
     publicMarkup,
   );
-  expect(within(region).getByText("3분 읽기")).toBeVisible();
+  expect(within(region).getByText("1분 읽기")).toBeVisible();
   expect(within(region).getByRole("table")).toBeVisible();
   expect(region.querySelector("pre")).toHaveTextContent("const answer = 42;");
   expect(
@@ -185,7 +181,7 @@ it("uses only the explicit sanitized projection and never the raw saved or local
         resolvePreview = resolve;
       }),
   );
-  fireEvent.change(screen.getByLabelText("title"), {
+  fireEvent.change(screen.getByLabelText("글 제목"), {
     target: { value: "Changed title" },
   });
   expect(region.querySelector("[data-article-surface]")).toBeNull();
@@ -226,7 +222,7 @@ it("fails closed when no sanitized preview is available or projection fails", as
       { status: 400 },
     ),
   );
-  fireEvent.change(screen.getByLabelText("title"), {
+  fireEvent.change(screen.getByLabelText("글 제목"), {
     target: { value: "Changed title" },
   });
   expect(await within(region).findByRole("alert")).toHaveTextContent(
@@ -252,7 +248,7 @@ it("discards a stale response when the author edits again while projection is pe
         resolveOld = resolve;
       }),
   );
-  fireEvent.change(screen.getByLabelText("title"), {
+  fireEvent.change(screen.getByLabelText("글 제목"), {
     target: { value: "Old pending" },
   });
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
@@ -263,7 +259,7 @@ it("discards a stale response when the author edits again while projection is pe
         resolveNew = resolve;
       }),
   );
-  fireEvent.change(screen.getByLabelText("title"), {
+  fireEvent.change(screen.getByLabelText("글 제목"), {
     target: { value: "Current pending" },
   });
   await act(async () =>
@@ -290,4 +286,108 @@ it("discards a stale response when the author edits again while projection is pe
   expect(
     within(region).queryByRole("heading", { name: "Old pending" }),
   ).toBeNull();
+});
+
+it("opens the article's own folder and loads other directories only on navigation", async () => {
+  const tree = [
+    {
+      type: "folder" as const,
+      name: "study",
+      path: "/study",
+      children: [
+        {
+          type: "folder" as const,
+          name: "React",
+          path: "/study/React",
+          children: [
+            {
+              type: "file" as const,
+              name: "Hooks",
+              path: "/study/React/hooks",
+            },
+          ],
+        },
+        { type: "file" as const, name: "Preview", path: "/study/preview" },
+        { type: "file" as const, name: "Other", path: "/study/other" },
+      ],
+    },
+    { type: "file" as const, name: "Home", path: "/home" },
+  ];
+  vi.mocked(getContentTree).mockResolvedValueOnce(tree);
+  vi.mocked(loadContent).mockResolvedValueOnce(
+    toBackendArticleContentData(article),
+  );
+  const fetchIndex = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({}, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ articles: tree }));
+  vi.stubGlobal("fetch", fetchIndex);
+  render(
+    await BlogPostPage({
+      params: Promise.resolve({ slug: article.slug.split("/") }),
+    }),
+  );
+  const explorer = within(screen.getByRole("region", { name: "관련 글" }));
+  expect(explorer.getByText("/study")).toBeVisible();
+  expect(explorer.getByRole("link", { name: "Preview" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  expect(explorer.getByRole("link", { name: "Other" })).toHaveAttribute(
+    "href",
+    "/blog/study/other",
+  );
+  expect(explorer.queryByText("Hooks")).toBeNull();
+  expect(explorer.queryByText("Home")).toBeNull();
+  expect(fetchIndex).not.toHaveBeenCalled();
+
+  fireEvent.click(explorer.getByRole("button", { name: /React/ }));
+  expect(await explorer.findByRole("alert")).toHaveTextContent(
+    "글 목록을 불러오지 못했어요.",
+  );
+  expect(explorer.getByText("Other")).toBeVisible();
+  fireEvent.click(explorer.getByRole("button", { name: "다시 시도" }));
+  expect(await explorer.findByRole("link", { name: "Hooks" })).toHaveAttribute(
+    "href",
+    "/blog/study/React/hooks",
+  );
+  expect(explorer.getByText("/study/React")).toBeVisible();
+  expect(explorer.queryByText("Preview")).toBeNull();
+  fireEvent.click(explorer.getByRole("button", { name: "위로이동" }));
+  expect(explorer.getByText("/study")).toBeVisible();
+  fireEvent.click(explorer.getByRole("button", { name: "위로이동" }));
+  expect(explorer.getByRole("link", { name: "Home" })).toHaveAttribute(
+    "href",
+    "/blog/home",
+  );
+  expect(explorer.getByRole("button", { name: "위로이동" })).toBeDisabled();
+  fireEvent.click(explorer.getByRole("button", { name: "이 글의 폴더" }));
+  expect(explorer.getByRole("link", { name: "Preview" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  expect(fetchIndex).toHaveBeenCalledTimes(2);
+});
+
+it("renders a directly linked article if the folder index cannot be queried", async () => {
+  const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    vi.mocked(getContentTree).mockRejectedValueOnce(new Error("index offline"));
+    vi.mocked(loadContent).mockResolvedValueOnce(
+      toBackendArticleContentData(article),
+    );
+    render(
+      await BlogPostPage({
+        params: Promise.resolve({ slug: article.slug.split("/") }),
+      }),
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: article.title }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("region", { name: "관련 글" }),
+    ).not.toBeInTheDocument();
+  } finally {
+    warn.mockRestore();
+  }
 });

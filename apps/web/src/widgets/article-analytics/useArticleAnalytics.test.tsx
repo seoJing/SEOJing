@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useArticleAnalytics } from "./useArticleAnalytics";
@@ -12,14 +12,20 @@ class MockIntersectionObserver {
 function AnalyticsHarness() {
   useArticleAnalytics({ slug: "study/backend/day1", title: "Day 1" });
   return (
-    <article data-article-content>
-      <h2>요청 흐름</h2>
-      <p>본문</p>
-    </article>
+    <div className="journal-reader">
+      <nav>
+        <button data-toc-target="요청-흐름-0">목차 항목</button>
+      </nav>
+      <article data-article-content>
+        <h2 id="요청-흐름-0">요청 흐름</h2>
+        <p>본문</p>
+        <pre data-code-block>confidential code</pre>
+      </article>
+    </div>
   );
 }
 
-describe("useArticleAnalytics TTS bridge", () => {
+describe("CMS article analytics", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
     vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
@@ -42,58 +48,57 @@ describe("useArticleAnalytics TTS bridge", () => {
     window.sessionStorage.clear();
   });
 
-  it("forwards privacy-safe TTS player events into the article analytics endpoint", async () => {
+  it("measures a jump from the adjacent outline and a copy without the code text", async () => {
     render(<AnalyticsHarness />);
-
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     vi.mocked(fetch).mockClear();
-
-    window.dispatchEvent(
-      new CustomEvent("seojing:tts-interaction", {
-        detail: {
-          action: "pause",
-          artifact_id: "study__backend__day1__section-001",
-          artifact_kind: "section",
-          section_id: "요청-흐름",
-          section_heading: "요청 흐름",
-          playback_rate: 1.8,
-          audio_status: "ready",
-          available_artifact_kinds: ["summary-2m", "core-5m", "section"],
-          section_artifact_count: 1,
-          duration_seconds_bucket: "60-179",
-          position_seconds_bucket: "30-59",
-          progress_percent_bucket: "25-49",
-        },
+    fireEvent.click(screen.getByRole("button"));
+    fireEvent(
+      screen.getByText("confidential code"),
+      new CustomEvent("seojing:code-copy", {
+        bubbles: true,
+        detail: { language: "ts", copiedChars: 120 },
       }),
     );
+    const events = vi
+      .mocked(fetch)
+      .mock.calls.flatMap(([, init]) => JSON.parse(String(init?.body)).events);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        event_type: "toc_interaction",
+        content: expect.objectContaining({
+          content_slug: "study/backend/day1",
+          section_heading: "요청 흐름",
+        }),
+        event: { action: "jump", target_section_id: "요청-흐름-0" },
+      }),
+    );
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        event_type: "code_copy",
+        event: expect.objectContaining({
+          language: "ts",
+          block_id: "code_study_backend_day1_1",
+        }),
+      }),
+    );
+    expect(JSON.stringify(events)).not.toContain("confidential code");
+  });
 
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-    const call = vi.mocked(fetch).mock.calls[0];
-    expect(call).toBeDefined();
-    const init = call?.[1];
-    const body = JSON.parse(String(init?.body));
-
-    expect(body.events[0]).toMatchObject({
-      event_type: "tts_interaction",
-      content: {
-        content_slug: "study/backend/day1",
-        content_kind: "study_post",
-        section_id: "요청-흐름",
-        section_heading: "요청 흐름",
-      },
-      event: {
-        action: "pause",
-        artifact_id: "study__backend__day1__section-001",
-        artifact_kind: "section",
-        playback_rate: 1.8,
-        audio_status: "ready",
-        available_artifact_kinds: ["summary-2m", "core-5m", "section"],
-        section_artifact_count: 1,
-        duration_seconds_bucket: "60-179",
-        position_seconds_bucket: "30-59",
-        progress_percent_bucket: "25-49",
-      },
-    });
-    expect(JSON.stringify(body)).not.toContain("raw");
+  it("does not subscribe to the retired question and speech players", async () => {
+    render(<AnalyticsHarness />);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    vi.mocked(fetch).mockClear();
+    window.dispatchEvent(
+      new CustomEvent("seojing:tts-interaction", {
+        detail: { action: "play" },
+      }),
+    );
+    window.dispatchEvent(
+      new CustomEvent("seojing:qa-interaction", {
+        detail: { action: "answer_shown", question_length_bucket: "1-40" },
+      }),
+    );
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

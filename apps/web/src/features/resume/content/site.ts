@@ -1,5 +1,7 @@
+import { siteConfig } from "@/shared/config/site";
+
 /**
- * 사이트의 모든 문구는 이 파일 한 곳에서 관리합니다. (콘텐츠 + `ui` 화면 문구)
+ * 이력서 문구를 이곳에서 관리합니다. (콘텐츠 + `ui` 화면 문구)
  * - 문구를 고칠 때는 여기만 수정하면 됩니다.
  * - 다국어로 확장할 때는 이 파일을 로케일별(ko/en…)로 나누고 `t()` 가 고르게 하면 됩니다.
  * - `{name}` 같은 자리표시자는 `fmt()` 로 채웁니다.
@@ -7,7 +9,7 @@
  * 웹 이력서를 기준으로 관리하고 변경 시 해당 다운로드 PDF도 함께 갱신합니다.
  */
 export const profile = {
-  name: "서진규",
+  name: siteConfig.author.name,
   nameEn: "SEO Jing",
   role: "Frontend Developer",
   tagline: [
@@ -27,7 +29,7 @@ export const profile = {
   links: [
     { label: "GitHub", href: "https://github.com/seoJing" },
     { label: "Blog", href: "/blog" },
-    { label: "디자인시스템", href: "/design-system", disabled: true },
+    { label: "디자인 시스템", href: "/design-system" },
   ],
   socials: [
     { label: "GitHub", href: "https://github.com/seojing" },
@@ -205,7 +207,7 @@ const seojingParts: ProjectPart[] = [
     highlights: [
       "기존 글 주소를 유지하면서 웹 이력서를 vinext 홈으로 옮겼습니다.",
       "3D 포스트잇의 WebGL 렌더링 범위를 종이와 그림자 주변으로 줄였습니다.",
-      "Paper 디자인 시스템의 컴포넌트와 예제, 사용 방법을 문서화했습니다.",
+      "이력서의 경력 목록과 기술 탭, 블로그의 글 카드와 본문을 같은 디자인 시스템으로 만들었습니다. 실제 화면에서 쓰는 디자인 토큰을 CSS와 JSON으로 내려받을 수 있습니다.",
     ],
     stack: [
       "React",
@@ -225,8 +227,8 @@ const seojingParts: ProjectPart[] = [
       "편집기에서 저장한 원고와 수정 이력은 PostgreSQL에 남기고, 발행할 때만 D1의 공개본을 갱신합니다. Worker는 D1에 본문이 없거나 조회에 실패할 때만 Fastify 공개 API를 호출합니다.",
     highlights: [
       "비공개로 바꾼 글이 다시 노출되지 않도록 D1에서 공개 상태를 확인한 뒤에만 캐시를 읽고 씁니다.",
-      "첫 화면에는 최근 글 24개만 표시합니다. 이전 글은 분야별 목록과 글 탐색기에서 찾을 수 있습니다.",
-      "모바일에서 긴 코드를 가로로 읽을 수 있도록 코드 전체보기를 만들었습니다.",
+      "목록은 13편씩 보여 주고, 검색창이나 폴더를 열 때만 전체 글 목록을 브라우저에 불러옵니다.",
+      "본문과 발표 모드에서 같은 코드 뷰어를 씁니다. 휴대폰에서는 긴 코드를 줄 바꿈으로 읽고, 최근 읽은 글에서 보던 소제목으로 돌아갈 수 있습니다.",
     ],
     stack: [
       "TypeScript",
@@ -285,11 +287,11 @@ export const projects: Project[] = [
     cover: ["98.7% 감소", "블로그 첫 화면 이미지 전송량 · 전후 각 1회 측정"],
     image: projectImage(
       "02-seojing",
-      "SEOJing 기술 블로그의 최신 글 여섯 개를 세 열로 배치한 목록",
+      "고래 삽화가 있는 최신 글과 분야별 목록을 보여 주는 기술 블로그 홈",
     ),
     summary: "개인 기술 블로그와 웹 이력서",
     homeDescription:
-      "교안 주소를 그대로 유지하면서 앱을 다시 배포하지 않고도 글을 발행할 수 있게 했습니다. 첫 화면의 글을 24개로 제한하고 카드 이미지에 AVIF를 적용했습니다.",
+      "배포 용량 한도에 막힌 블로그를 CMS로 옮겨, 공유한 교안 주소를 유지하면서 앱 배포 없이 글을 발행할 수 있게 했습니다. 이력서와 블로그에 쓰는 컴포넌트는 Paper에서 직접 만져 보고 비교할 수 있습니다.",
     description:
       "스터디 교안과 개발 기록을 올리는 블로그입니다. 글이 늘면서 배포 용량 한도에 막혀 편집기와 CMS를 만들었습니다. 이력서와 블로그에서 함께 쓰는 React 컴포넌트는 Paper 디자인 시스템으로 관리합니다.",
     role: "기획 · 디자인 · 프론트엔드와 CMS 개발 · 운영",
@@ -641,7 +643,6 @@ export const ui = {
     menuOpen: "Menu",
     menuClose: "Close",
     themeAria: "테마 설정",
-    comingSoon: "준비 중",
   },
   hero: {
     srTitle: "SEO Jing · {name} 프론트엔드 개발자 포트폴리오",

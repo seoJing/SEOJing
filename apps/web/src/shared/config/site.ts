@@ -1,12 +1,13 @@
 export const siteConfig = {
   name: "SEOJing",
   title: "SEOJing",
-  description: "SEOJing's 프론트엔드 개발 블로그 플랫폼",
+  description:
+    "프론트엔드 개발자 서진규의 이력서와 기술 블로그입니다. 직접 운영하는 서비스에서 만난 문제와 해결 과정을 기록합니다.",
   origin: "https://seojing.com",
   locale: "ko_KR",
   language: "ko",
   author: {
-    name: "SEOJing",
+    name: "서진규",
     url: "https://seojing.com",
   },
   logoPath: "/logo.png",

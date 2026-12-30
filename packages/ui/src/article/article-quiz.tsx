@@ -86,7 +86,7 @@ export function ArticleQuiz({
           Quiz
         </span>
         {!isFinished && (
-          <span className="text-xs font-mono text-gray-500">
+          <span className="text-xs font-mono text-gray-300">
             {currentStep + 1} / {totalSteps}
           </span>
         )}
@@ -104,13 +104,13 @@ export function ArticleQuiz({
       <div className="rounded-b-lg bg-gray-900 p-5 sm:p-6 dark:bg-gray-950">
         {!isFinished ? (
           React.cloneElement(
-            items[currentStep] as React.ReactElement,
+            items[currentStep] as React.ReactElement<ArticleQuizItemProps>,
             {
               stepIndex: currentStep,
               currentStep,
               onResult: handleResult,
               onNext: handleNext,
-            } as any,
+            },
           )
         ) : (
           <div className="flex flex-col items-center justify-center py-8 animate-in fade-in slide-in-from-bottom-4">

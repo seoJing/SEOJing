@@ -1,3 +1,4 @@
+import { Button, Input } from "@app/design-system";
 import type { Metadata } from "vinext/shims/metadata";
 
 import { OpsArticleEditor } from "@/widgets/ops-articles/OpsArticleEditor";
@@ -16,11 +17,11 @@ export default async function OpsArticleEditPage({
   const params = searchParams ? await searchParams : {};
   const selectedSlug = params.slug?.trim() ?? "";
   return (
-    <main className="min-w-0 py-6 text-zinc-950 dark:text-zinc-50 sm:py-10">
+    <div className="min-w-0 py-6 ops-page sm:py-10">
       <header className="mb-6">
         <a
           href="/ops/articles"
-          className="text-sm text-zinc-500 underline underline-offset-4"
+          className="text-sm ops-muted underline underline-offset-4"
         >
           ← 글 목록
         </a>
@@ -32,22 +33,17 @@ export default async function OpsArticleEditPage({
             action="/ops/articles/edit"
             className="mt-4 flex flex-wrap items-end gap-2"
           >
-            <label className="min-w-64 flex-1 text-sm font-medium">
-              글 선택 · slug
-              <input
-                name="slug"
-                defaultValue={selectedSlug}
-                className="mt-2 w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
-              />
-            </label>
-            <button className="rounded-xl border border-zinc-300 px-4 py-2 text-sm dark:border-zinc-700">
+            <div className="min-w-0 flex-1">
+              <Input name="slug" label="글 주소" defaultValue={selectedSlug} />
+            </div>
+            <Button variant="outline" type="submit">
               열기
-            </button>
+            </Button>
           </form>
         ) : null}
       </header>
       <OpsArticleEditor selectedSlug={selectedSlug} />
       {selectedSlug ? <OpsArticleStepper slug={selectedSlug} /> : null}
-    </main>
+    </div>
   );
 }

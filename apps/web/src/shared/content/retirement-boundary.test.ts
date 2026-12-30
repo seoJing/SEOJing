@@ -3,10 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-import {
-  blogNavItems,
-  portfolioNavItems,
-} from "@/widgets/header/header.constants";
+import { siteLinks } from "@/widgets/header/header.constants";
 
 const retainedEntries = Array.from({ length: 201 }, (_, index) => ({
   type: "file" as const,
@@ -47,6 +44,7 @@ describe("post-MDX retirement boundary", () => {
       "page.tsx",
       "projects/[id]/page.tsx",
       "projects/2/page.tsx",
+      "design-system/page.tsx",
       "blog/page.tsx",
       "blog/[...slug]/page.tsx",
       "ops/articles/page.tsx",
@@ -63,7 +61,7 @@ describe("post-MDX retirement boundary", () => {
     );
   });
 
-  it("limits the resume shell to the home and project routes", () => {
+  it("keeps the resume shell separate from the site routes", () => {
     const app = resolve("src/app");
     const group = resolve(app, "(site)");
     expect(existsSync(resolve(group, "layout.tsx"))).toBe(true);
@@ -86,6 +84,10 @@ describe("post-MDX retirement boundary", () => {
     expect(files(resolve("content"))).toEqual([]);
     expect(files(resolve("src/generated"))).toEqual([]);
     for (const path of [
+      "../../frontmatter.json",
+      "../../packages/utils/src/content.ts",
+      "../../packages/utils/src/content-chunks.ts",
+      "src/shared/content/resume-document.json",
       "src/shared/content/mdx-migration-manifest.json",
       "src/widgets/ops-articles/MdxReviewQueue.tsx",
       "scripts/check-content-assets.mjs",
@@ -143,7 +145,7 @@ describe("post-MDX retirement boundary", () => {
         /(?:^|\/)(?:careers?|community|comments|rag|tts)(?:\/|$)/i.test(path),
       ),
     ).toEqual([]);
-    expect(JSON.stringify([...blogNavItems, ...portfolioNavItems])).not.toMatch(
+    expect(JSON.stringify(siteLinks)).not.toMatch(
       /https:\/\/seojing\.com\/careers?/i,
     );
     for (const retiredPath of [

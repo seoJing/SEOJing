@@ -1,29 +1,11 @@
-import { cn } from "@app/utils";
-import {
-  ICON_BUTTON_SIZES,
-  ICON_BUTTON_VARIANTS,
-} from "./icon-button.constants";
+import { IconAction } from "@app/design-system";
 import type { IconButtonProps } from "./icon-button.types";
 
+/** Backwards-compatible name for consumers of the UI package. */
 export function IconButton({
-  size = "md",
+  "aria-label": label,
   variant = "solid",
-  className,
-  children,
   ...props
 }: IconButtonProps) {
-  return (
-    <button
-      className={cn(
-        "inline-flex items-center justify-center rounded-full transition-colors cursor-pointer",
-        "disabled:opacity-50 disabled:pointer-events-none",
-        ICON_BUTTON_SIZES[size],
-        ICON_BUTTON_VARIANTS[variant],
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </button>
-  );
+  return <IconAction label={label} variant={variant} {...props} />;
 }

@@ -1,1 +1,1 @@
-export { StickyNote } from "./StickyNote";
+export { StickyNote } from "./StickyNote.js";

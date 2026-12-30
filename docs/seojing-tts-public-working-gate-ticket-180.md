@@ -1,5 +1,7 @@
 # SEOJing TTS public-working gate — Ticket 180
 
+> 이 문서는 당시 재생 실험에 대한 기록이다. 현재 공개 경로에서 TTS 플레이어와 정적 원고를 제공하지 않는다. [현재 구조와 사용법](editorial-redesign.md)을 참고한다.
+
 Date: 2026-06-29
 
 ## Scope

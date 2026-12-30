@@ -1,7 +1,12 @@
+import { createHash } from "node:crypto";
 import {
-  nextCodeFenceState,
-  type CodeFenceState,
-} from "@/shared/lib/code-fence";
+  articleSections,
+  firstWords,
+  narration,
+  sampleSections,
+  type ArticleSection,
+} from "../content/article-sections";
+import type { NativeArticle } from "../content/native-document";
 import { blogUrl } from "@/shared/config/site";
 
 export type TtsArtifactKind = "summary-2m" | "core-5m" | "section";
@@ -43,39 +48,89 @@ export interface TtsArticleManifest {
   sections: TtsSection[];
 }
 
-export interface BuildTtsManifestInput {
-  slug: string;
-  title: string;
-  source: string;
-  generatedAt?: string;
-}
-
-export interface NativeTtsDocument {
-  type: "doc";
-  content: NativeTtsNode[];
-}
-
-export interface NativeTtsNode {
-  type: string;
-  text?: string;
-  attrs?: Record<string, unknown>;
-  content?: NativeTtsNode[];
-}
-
-const TWO_MINUTE_MAX_WORDS = 360;
-const FIVE_MINUTE_MAX_WORDS = 900;
+const TWO_MINUTE_MAX_WORDS = 220;
+const FIVE_MINUTE_MAX_WORDS = 600;
 const SECTION_MAX_WORDS = 520;
 
-export function buildTtsArticleManifest({
-  slug,
-  title,
-  source,
-  generatedAt = new Date().toISOString(),
-}: BuildTtsManifestInput): TtsArticleManifest {
+// Sample across the article, prioritizing paragraph openings and a closing
+// sentence. Within a section, play the excerpts in their original order.
+function overview(parts: ArticleSection[], full: string, limit: number) {
+  if (full.split(/\s+/).length <= limit) return full;
+  const spoken = sampleSections(
+    parts.filter((part) => part.lines.length > 0),
+    Math.floor(limit / 24),
+  );
+  if (!spoken.length) return firstWords(full, limit - 1);
+  const budget = Math.floor(limit / spoken.length);
+  return spoken
+    .map((part) => {
+      const title = part.id
+        ? firstWords(part.title, Math.floor(budget / 3))
+        : "";
+      const paragraphs = part.paragraphs.length ? part.paragraphs : part.lines;
+      const starts: number[] = [];
+      const sentences: string[] = [];
+      for (const paragraph of paragraphs) {
+        starts.push(sentences.length);
+        sentences.push(...paragraph.split(/(?<=[.!?。！？])\s+/));
+      }
+      const space = budget - (title ? title.split(" ").length : 0);
+      let remaining = space;
+      const selected = new Set<number>();
+      for (const index of [
+        ...starts,
+        sentences.length - 1,
+        ...sentences.keys(),
+      ]) {
+        if (selected.has(index)) continue;
+        const words = sentences[index]!.split(" ").length;
+        if (words > remaining) continue;
+        selected.add(index);
+        remaining -= words;
+      }
+      const lines = sentences.filter((_, i) => selected.has(i));
+      const heading =
+        title && !/[.!?。！？]$/.test(title) ? title + "." : title;
+      return [
+        heading,
+        lines.join(" ") ||
+          firstWords(paragraphs.join(" "), Math.max(1, space - 1)),
+      ]
+        .filter(Boolean)
+        .join(" ");
+    })
+    .join(" ");
+}
+
+export function buildNativeTtsArticleManifest(
+  input: NativeArticle & { generatedAt?: string },
+  parts: ArticleSection[] = articleSections(input),
+): TtsArticleManifest {
+  const { slug, title, generatedAt = new Date().toISOString() } = input;
   const canonicalUrl = blogUrl(slug.split("/"));
-  const bodyText = normalizeText(stripMdx(source));
-  const sections = extractTtsSections(source);
-  const cacheKey = `tts:v1:${slug}`;
+  const bodyText = parts
+    .flatMap((part) => [part.id ? part.title : "", narration(part)])
+    .filter(Boolean)
+    .join(" ");
+  const sections: TtsSection[] = [];
+  for (const part of parts) {
+    const text = narration(part);
+    if (part.id && text)
+      sections.push({
+        id: part.id,
+        title: part.title,
+        level: part.level,
+        text,
+        order: sections.length + 1,
+      });
+  }
+  const summary = overview(parts, bodyText, TWO_MINUTE_MAX_WORDS);
+  const core = overview(parts, bodyText, FIVE_MINUTE_MAX_WORDS);
+  const revision = createHash("sha256")
+    .update(JSON.stringify([title, bodyText, sections, summary, core]))
+    .digest("hex")
+    .slice(0, 16);
+  const cacheKey = "tts:v2:" + slug + ":" + revision;
 
   const artifacts: TtsArtifact[] = [
     createArtifact({
@@ -86,7 +141,7 @@ export function buildTtsArticleManifest({
       orderKey: "summary-2m",
       title: `${title} — 2분 요약`,
       targetDurationSeconds: 120,
-      text: firstWords(bodyText, TWO_MINUTE_MAX_WORDS),
+      text: summary,
     }),
     createArtifact({
       slug,
@@ -96,7 +151,7 @@ export function buildTtsArticleManifest({
       orderKey: "core-5m",
       title: `${title} — 5분 핵심`,
       targetDurationSeconds: 300,
-      text: firstWords(bodyText, FIVE_MINUTE_MAX_WORDS),
+      text: core,
     }),
   ];
 
@@ -125,106 +180,6 @@ export function buildTtsArticleManifest({
     artifacts,
     sections,
   };
-}
-
-export function buildNativeTtsArticleManifest(input: {
-  slug: string;
-  title: string;
-  document: NativeTtsDocument;
-  generatedAt?: string;
-}): TtsArticleManifest {
-  return buildTtsArticleManifest({
-    slug: input.slug,
-    title: input.title,
-    source: nativeDocumentToTtsSource(input.document),
-    generatedAt: input.generatedAt,
-  });
-}
-
-/** Convert a validated native DOCUMENT tree into deterministic narration text. */
-export function nativeDocumentToTtsSource(document: NativeTtsDocument): string {
-  const lines: string[] = [];
-  const textOf = (node: NativeTtsNode): string =>
-    normalizeText(
-      [node.text ?? "", ...(node.content ?? []).map(textOf)].join(" "),
-    );
-  for (const node of document.content) {
-    const value = textOf(node);
-    if (!value) continue;
-    if (node.type === "heading") {
-      const rawLevel = node.attrs?.level;
-      const level =
-        typeof rawLevel === "number" && Number.isInteger(rawLevel)
-          ? Math.min(4, Math.max(2, rawLevel))
-          : 2;
-      lines.push("#".repeat(level) + " " + value);
-    } else {
-      lines.push(value);
-    }
-  }
-  return lines.join("\n\n");
-}
-
-export function extractTtsSections(source: string): TtsSection[] {
-  const lines = source.split(/\r?\n/);
-  const sections: TtsSection[] = [];
-  let current: TtsSection | null = null;
-  const seenIds = new Map<string, number>();
-  let codeFence: CodeFenceState | null = null;
-
-  for (const line of lines) {
-    codeFence = nextCodeFenceState(codeFence, line);
-
-    const heading = codeFence
-      ? null
-      : /^(#{2,4})\s+(.+?)\s*$/.exec(line.trim());
-    if (heading) {
-      if (current) current.text = normalizeText(stripMdx(current.text));
-      const title = stripInlineMdx(heading[2] ?? "섹션");
-      const baseId = slugify(title) || `section-${sections.length + 1}`;
-      const count = seenIds.get(baseId) ?? 0;
-      seenIds.set(baseId, count + 1);
-      const id = count === 0 ? baseId : `${baseId}-${count + 1}`;
-      current = {
-        id,
-        title,
-        level: heading[1]?.length ?? 2,
-        text: "",
-        order: sections.length + 1,
-      };
-      sections.push(current);
-      continue;
-    }
-
-    if (current) {
-      current.text += `${line}\n`;
-    }
-  }
-
-  if (current) current.text = normalizeText(stripMdx(current.text));
-  return sections.filter((section) => section.text.length > 0);
-}
-
-export function stripMdx(source: string): string {
-  return source
-    .replace(/(`{3,}|~{3,})[\s\S]*?\1/g, " ")
-    .replace(/^---\s*\n[\s\S]*?\n---\s*(?:\n|$)/, " ")
-    .replace(/^import\s+.+$/gm, " ")
-    .replace(/^export\s+.+$/gm, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/^#{1,6}\s+/gm, "")
-    .replace(/^>\s?/gm, "")
-    .replace(/^[-*+]\s+/gm, "")
-    .replace(/^\d+\.\s+/gm, "")
-    .replace(/\|/g, " ")
-    .replace(/!\[[^\]]*\]\([^)]+\)/g, " ")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/[~*_{}]/g, " ");
-}
-
-export function normalizeText(value: string): string {
-  return value.replace(/\s+/g, " ").trim();
 }
 
 function createArtifact(input: {
@@ -259,28 +214,4 @@ function createArtifact(input: {
     status: input.text ? "pending" : "failed",
     degradedReason: input.text ? null : "empty-source-text",
   };
-}
-
-function firstWords(text: string, maxWords: number): string {
-  const words = normalizeText(text).split(" ").filter(Boolean);
-  if (words.length <= maxWords) return words.join(" ");
-  return `${words.slice(0, maxWords).join(" ")} …`;
-}
-
-function stripInlineMdx(value: string): string {
-  return normalizeText(
-    value
-      .replace(/`([^`]+)`/g, "$1")
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-      .replace(/[~*_{}]/g, ""),
-  );
-}
-
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFC")
-    .replace(/[^a-z0-9가-힣]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
 }

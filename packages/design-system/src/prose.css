@@ -1,0 +1,272 @@
+.sj-reading-header,
+.sj-prose {
+  min-width: 0;
+  max-width: min(100%, var(--sj-reading-measure));
+  color: var(--sj-color-body);
+  font-family: var(--sj-font-body);
+  letter-spacing: -0.012em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.sj-reading-header {
+  margin: 0 auto 2.5rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--sj-color-line);
+  h1 {
+    margin: 1.25rem 0 0;
+    color: var(--sj-color-ink);
+    font: 800 var(--sj-reading-title)/1.32 var(--sj-font-heading);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  > p {
+    color: var(--sj-color-ink-muted);
+    margin: 1rem 0 0;
+    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+    line-height: 1.7;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+}
+.sj-reading-header__eyebrow {
+  color: var(--sj-color-primary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+  }
+  span[aria-hidden] {
+    color: var(--sj-color-ink-muted);
+    font-weight: 400;
+  }
+}
+.sj-reading-header__byline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  color: var(--sj-color-ink-muted);
+  margin-top: 1.625rem;
+  font-size: 0.875rem;
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--sj-color-ink);
+    font-weight: 600;
+  }
+  img {
+    border-radius: 50%;
+    object-fit: cover;
+    width: 2rem;
+    height: 2rem;
+  }
+}
+.sj-reading-progress {
+  display: block;
+  appearance: none;
+  border: 0;
+  width: 100%;
+  height: 3px;
+  color: var(--sj-color-highlight);
+  background: transparent;
+  &::-webkit-progress-bar {
+    background: transparent;
+  }
+  &::-moz-progress-bar {
+    background: var(--sj-color-highlight);
+  }
+  &::-webkit-progress-value {
+    background: var(--sj-color-highlight);
+  }
+}
+
+.sj-prose {
+  margin-inline: auto;
+  font-size: var(--sj-prose-size, var(--sj-reading-body));
+  line-height: var(--sj-reading-leading);
+  :where(h1, h2, h3, h4, h5, h6) {
+    color: var(--sj-color-ink);
+    font: 700 1.125em/1.5 var(--sj-font-heading);
+    letter-spacing: -0.035em;
+    margin: 2.25em 0 0.75em;
+    scroll-margin-top: calc(var(--sj-reading-header) + 2rem);
+    text-wrap: balance;
+  }
+  :where(h1, h2) {
+    font-size: max(var(--sj-reading-section), 1.28em);
+    margin-top: 2.45em;
+  }
+  :where(h3) {
+    font-size: 1.23em;
+  }
+  :where(p, ul, ol, dl) {
+    margin: 0 0 1.35em;
+  }
+  :where(strong) {
+    color: var(--sj-color-ink);
+    font-weight: 700;
+  }
+  :where(a) {
+    color: var(--sj-color-anchor);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: 1px;
+  }
+  :where(a:hover) {
+    color: var(--sj-color-primary);
+    text-decoration-thickness: 2px;
+  }
+  :where(ul, ol) {
+    padding-inline-start: 1.55em;
+  }
+  :where(ul) {
+    list-style: disc;
+  }
+  :where(ol) {
+    list-style: decimal;
+  }
+  :where(li) {
+    padding-inline-start: 0.18em;
+    margin-bottom: 0.45em;
+  }
+  :where(li)::marker {
+    color: var(--sj-color-ink-muted);
+    font-weight: 600;
+  }
+  :where(li > p, li > ul, li > ol) {
+    margin: 0.4em 0;
+  }
+  :where(hr) {
+    margin: 3em 0;
+    border: 0;
+    border-top: 1px solid var(--sj-color-line);
+  }
+  :where(blockquote, aside[data-callout-tone]) {
+    --sj-rule: var(--sj-color-anchor);
+    margin: 1.8em 0;
+    padding: 0.9em 1.25em;
+    background: color-mix(in srgb, var(--sj-rule) 6%, var(--sj-color-page));
+    border-left: 3px solid var(--sj-rule);
+    border-radius: 0 var(--sj-radius-xs) var(--sj-radius-xs) 0;
+    font-size: 0.95em;
+    > :first-child {
+      margin-top: 0;
+    }
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+  :where(blockquote) {
+    --sj-rule: var(--sj-color-ink-muted);
+  }
+  :where([data-callout-tone="warning"]) {
+    --sj-rule: var(--sj-color-warning);
+  }
+  :where([data-callout-tone="danger"]) {
+    --sj-rule: var(--sj-color-danger);
+  }
+  :where([data-callout-tone="tip"], [data-callout-tone="success"]) {
+    --sj-rule: var(--sj-color-success);
+  }
+  :where(figure) {
+    margin: 2em auto;
+    text-align: center;
+  }
+  :where(img, video, iframe) {
+    max-width: 100%;
+    margin-inline: auto;
+  }
+  :where(figure img, p img) {
+    object-fit: contain;
+    height: auto;
+    max-height: min(60svh, 32rem);
+    border-radius: var(--sj-radius-sm);
+  }
+  :where(figcaption) {
+    color: var(--sj-color-ink-muted);
+    font-size: 0.8125em;
+    margin-top: 0.75rem;
+    line-height: 1.65;
+  }
+  :where(table) {
+    min-width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.9em;
+    line-height: 1.65;
+  }
+  :where(td, th) {
+    vertical-align: top;
+    padding: 0.75em 1em;
+    border: 1px solid var(--sj-color-line);
+    min-width: 6rem;
+  }
+  :where(td, th) > :last-child {
+    margin-bottom: 0;
+  }
+  :where(th) {
+    color: var(--sj-color-ink);
+    background: var(--sj-color-line-soft);
+    font-weight: 600;
+  }
+  :where(pre, code, kbd) {
+    font-family: var(--sj-font-mono);
+    letter-spacing: normal;
+    word-break: normal;
+  }
+  :where(code:not(pre code), kbd) {
+    padding: 0.12em 0.35em;
+    border-radius: 4px;
+    font-size: 0.88em;
+    color: var(--sj-color-primary);
+    background: var(--sj-color-line-soft);
+    box-decoration-break: clone;
+  }
+  :where(pre) {
+    overflow: auto;
+    font-size: 0.875rem;
+    line-height: 1.72;
+    text-align: left;
+  }
+  > :first-child,
+  > :first-child > :first-child {
+    margin-top: 0;
+  }
+  > :last-child,
+  > :last-child > :last-child {
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 42rem) {
+  .sj-reading-header {
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.5rem;
+  }
+  .sj-reading-header__byline {
+    margin-top: 1.25rem;
+    gap: 0.5rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+  .sj-prose {
+    font-size: var(--sj-prose-size, var(--sj-reading-mobile));
+  }
+}
+
+:is([data-size="small"] .sj-prose, .sj-prose[data-size="small"]) {
+  --sj-prose-size: 1rem;
+}
+:is([data-size="large"] .sj-prose, .sj-prose[data-size="large"]) {
+  --sj-prose-size: clamp(1.2rem, 3vw, 1.3125rem);
+}
+
+@media (max-width: 22rem) {
+  .sj-reading-header h1 {
+    font-size: 1.5rem;
+  }
+}

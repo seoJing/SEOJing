@@ -29,7 +29,7 @@ export function formatDateOnly(
       /^(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/.exec(
         value,
       );
-    if (!instant || !isCalendarDate(instant[1])) return "—";
+    if (!instant || !isCalendarDate(instant[1]!)) return "—";
   }
   const parsed = value instanceof Date ? value : new Date(value);
   return Number.isNaN(parsed.getTime()) ? "—" : formatter.format(parsed);

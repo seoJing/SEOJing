@@ -1,63 +1,81 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { FileExplorer, Subtitle } from "@app/ui";
-import type { ContentNode } from "@app/utils";
-import { getReadPosts } from "@/widgets/recently-read/RecentlyRead";
-import { getItemsForPath, toExplorerItems } from "./post-explorer.utils";
+import { useState } from "react";
+import { FileExplorer, type ExplorerItem } from "@app/ui/file-explorer";
+import { Button } from "@app/design-system";
+import type { ContentTree } from "@app/utils";
+import { usePublicIndex } from "@/features/blog/usePublicIndex";
+import { useReadPosts } from "@/widgets/recently-read/recently-read.utils";
+import {
+  getItemsForPath,
+  markVisited,
+  toExplorerItems,
+} from "./post-explorer.utils";
 
-const EMPTY_POSTS: ReturnType<typeof getReadPosts> = [];
+type PostExplorerProps = { rootPath?: string } & (
+  | { contentTree: ContentTree; initialItems?: never; wayFindingPath?: never }
+  | {
+      contentTree?: never;
+      initialItems: ExplorerItem[];
+      wayFindingPath: string;
+    }
+);
 
-function subscribeStorage(cb: () => void) {
-  window.addEventListener("storage", cb);
-  return () => window.removeEventListener("storage", cb);
-}
-
-interface PostExplorerProps {
-  rootPath?: string;
-  wayFindingPath?: string;
-  contentTree: ContentNode[];
-}
-
-/**
- * 파일 탐색기 UI로 포스트 목록을 표시한다.
- *
- * @example
- * ```tsx
- * <PostExplorer rootPath="/study" />
- * ```
- */
+/** Archives already have a tree. An article sends only its own directory until the reader navigates. */
 export function PostExplorer({
   rootPath = "/",
   wayFindingPath,
   contentTree,
+  initialItems,
 }: PostExplorerProps) {
-  const [currentPath, setCurrentPath] = useState(rootPath);
-  const readPosts = useSyncExternalStore(
-    subscribeStorage,
-    getReadPosts,
-    () => EMPTY_POSTS,
-  );
-  const visitedHref = new Set(readPosts.map((p) => p.href));
-
-  const nodes = getItemsForPath(contentTree, currentPath);
-  const items = toExplorerItems(nodes, visitedHref);
-
+  const label = initialItems ? "관련 글" : "포스트 목록";
+  const [requestedPath, setPath] = useState(rootPath);
+  const browsing = requestedPath !== rootPath;
+  const { state, retry } = usePublicIndex(!contentTree && browsing);
+  const tree = contentTree ?? (state.status === "ready" ? state.tree : null);
+  // Keep the first directory usable during a slow or failed request.
+  const currentPath = tree ? requestedPath : rootPath;
+  const items = tree
+    ? toExplorerItems(getItemsForPath(tree, currentPath))
+    : (initialItems ?? []);
+  const visited = new Set(useReadPosts().map((post) => post.href));
   return (
-    <section className="flex flex-col gap-4" data-presentation-skip>
-      <Subtitle>포스트 목록</Subtitle>
+    <section
+      className={initialItems ? "journal-related" : "flex flex-col gap-4"}
+      id={initialItems ? "related-posts" : undefined}
+      aria-label={label}
+      data-presentation-skip
+    >
+      {initialItems ? (
+        <div className="journal-related__header">
+          <h2>{label}</h2>
+          {browsing && (
+            <Button variant="ghost" size="sm" onClick={() => setPath(rootPath)}>
+              이 글의 폴더
+            </Button>
+          )}
+        </div>
+      ) : (
+        <h2 className="sr-only">{label}</h2>
+      )}
+      {browsing &&
+        !tree &&
+        (state.status === "error" ? (
+          <p role="alert">
+            글 목록을 불러오지 못했어요.{" "}
+            <Button variant="secondary" size="sm" onClick={retry}>
+              다시 시도
+            </Button>
+          </p>
+        ) : (
+          <p role="status">글 목록을 불러오는 중…</p>
+        ))}
       <FileExplorer
-        items={items}
+        items={markVisited(items, visited)}
         currentPath={currentPath}
-        homePath={rootPath}
+        homePath={initialItems ? "/" : rootPath}
         wayFindingPath={wayFindingPath}
-        onNavigate={setCurrentPath}
-        showToolbar
-        showPathBar
-        showGoUp
-        showRefresh
-        showViewSettings
-        size="md"
+        onNavigate={setPath}
       />
     </section>
   );

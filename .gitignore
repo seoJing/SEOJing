@@ -50,3 +50,7 @@ logs/
 *.log
 # generated summary-video intermediates
 apps/web/public/summary-videos/**/work/
+
+# Local, unpublished CMS exports
+apps/web/.local/
+apps/web/public/tts-artifacts/

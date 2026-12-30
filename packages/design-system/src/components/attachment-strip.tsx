@@ -1,3 +1,4 @@
+import { cx } from "./cx.js";
 import type { HTMLAttributes, ReactNode } from "react";
 
 export type AttachmentTone = "neutral" | "image" | "document" | "code";
@@ -13,10 +14,6 @@ export interface AttachmentItem {
 export interface AttachmentStripProps extends HTMLAttributes<HTMLDivElement> {
   items: AttachmentItem[];
   onRemove?: (item: AttachmentItem) => void;
-}
-
-function cx(...classes: Array<string | false | null | undefined>) {
-  return classes.filter(Boolean).join(" ");
 }
 
 export function AttachmentStrip({

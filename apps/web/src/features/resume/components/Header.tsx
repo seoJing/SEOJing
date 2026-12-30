@@ -3,37 +3,15 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { nav, profile, ui } from "@/features/resume/content/site";
+import { Wordmark } from "@app/design-system";
 import { RollText } from "@app/design-system/motion";
 import { ThemeToggle } from "./ThemeToggle";
 import { TransitionLink } from "./TransitionLink";
 
-function Logo() {
-  return (
-    <span className="flex items-center gap-2">
-      <img
-        src="/resume/logo.png"
-        alt=""
-        width={32}
-        height={32}
-        className="size-8 rounded-md bg-white object-contain"
-      />
-      <span className="font-heading text-lg font-bold tracking-tight">
-        {profile.nameEn}
-      </span>
-    </span>
-  );
-}
-
-/**
- * 홈과 디자인시스템은 로고·사이트 링크·테마가 왼쪽, 섹션 메뉴가 오른쪽입니다.
- */
 export function Header() {
   const pathname = usePathname();
   const isHome = pathname === "/";
-  const useHomeOrder =
-    isHome ||
-    pathname === "/design-system" ||
-    pathname.startsWith("/design-system/");
+  const useHomeOrder = isHome;
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   // 홈에서는 히어로가 보이는 동안 투명하고, 본문(절벽)이 헤더까지 올라오면 반투명 흰색이 된다
@@ -76,29 +54,17 @@ export function Header() {
 
   const menu = nav.slice(1);
 
-  const links = profile.links.map((l) =>
-    l.disabled ? (
-      <span
-        key={l.label}
-        role="link"
-        aria-disabled="true"
-        title={ui.header.comingSoon}
-        className="group hidden cursor-not-allowed text-sm font-medium text-app-fg/35 sm:inline-block"
-      >
-        <RollText hover={ui.header.comingSoon}>{l.label}</RollText>
-      </span>
-    ) : (
-      <a
-        key={l.label}
-        href={l.href}
-        target={l.href.startsWith("/") ? undefined : "_blank"}
-        rel={l.href.startsWith("/") ? undefined : "noopener noreferrer"}
-        className="group hidden text-sm font-medium text-app-fg/60 transition-colors hover:text-app-fg sm:inline-block"
-      >
-        <RollText>{l.label}</RollText>
-      </a>
-    ),
-  );
+  const links = profile.links.map((l) => (
+    <a
+      key={l.label}
+      href={l.href}
+      target={l.href.startsWith("/") ? undefined : "_blank"}
+      rel={l.href.startsWith("/") ? undefined : "noopener noreferrer"}
+      className="group hidden text-sm font-medium text-(--sj-color-ink-muted) transition-colors hover:text-app-fg sm:inline-block"
+    >
+      <RollText>{l.label}</RollText>
+    </a>
+  ));
 
   const menuList = (
     <ul className="flex items-center gap-4">
@@ -107,7 +73,7 @@ export function Header() {
           <TransitionLink
             href={n.href}
             label={n.label}
-            className="text-sm font-medium text-app-fg/60 transition-colors hover:text-app-fg"
+            className="text-sm font-medium text-(--sj-color-ink-muted) transition-colors hover:text-app-fg"
           >
             {n.label}
           </TransitionLink>
@@ -131,15 +97,15 @@ export function Header() {
       >
         <nav
           className="hidden items-center gap-6 lg:flex"
-          aria-label={ui.header.menuAria}
+          aria-label={isHome ? "이력서와 외부 링크" : ui.header.menuAria}
         >
           <TransitionLink
             href={isHome ? "/#main" : "/"}
             label={ui.transition.home}
-            aria-label={ui.header.homeAria}
+            aria-label={profile.nameEn + " " + ui.header.homeAria}
             className="flex items-center"
           >
-            <Logo />
+            <Wordmark logo="/resume/logo.png" name={profile.nameEn} />
           </TransitionLink>
           {useHomeOrder ? (
             <div className="flex items-center gap-5">
@@ -153,12 +119,12 @@ export function Header() {
         <TransitionLink
           href={isHome ? "/#main" : "/"}
           label={ui.transition.home}
-          aria-label={ui.header.homeAria}
+          aria-label={profile.nameEn + " " + ui.header.homeAria}
           className="lg:hidden"
         >
-          <Logo />
+          <Wordmark logo="/resume/logo.png" name={profile.nameEn} />
         </TransitionLink>
-        <div className="flex shrink-0 items-center gap-5 pr-16 lg:pr-0">
+        <div className="flex shrink-0 items-center gap-5 pr-[4.75rem] lg:pr-0">
           {useHomeOrder && (
             <nav className="hidden lg:block" aria-label={ui.header.menuAria}>
               {menuList}
@@ -179,7 +145,7 @@ export function Header() {
         aria-expanded={open}
         aria-controls="side-nav"
         onClick={() => setOpen((v) => !v)}
-        className={`group absolute top-5 right-5 z-30 block text-[16px] transition-colors md:right-7.5 lg:hidden ${open ? "text-app-bg" : ""}`}
+        className={`group absolute top-2.5 right-5 z-30 flex h-11 items-center text-[16px] transition-colors md:right-7.5 lg:hidden ${open ? "text-app-bg" : ""}`}
       >
         <RollText>{open ? ui.header.menuClose : ui.header.menuOpen}</RollText>
         <span
@@ -223,37 +189,23 @@ export function Header() {
             ))}
           </ul>
           <ul className="flex flex-wrap gap-3 pr-5">
-            {profile.links.map((l) =>
-              l.disabled ? (
-                <li
-                  key={l.label}
-                  className="group cursor-not-allowed rounded-4xl border border-app-bg/40 px-4 py-1 font-bold opacity-50"
+            {profile.links.map((l) => (
+              <li
+                key={l.label}
+                className="rounded-4xl border border-app-bg font-bold transition-transform duration-300 hover:-translate-y-1"
+              >
+                <a
+                  className="inline-flex min-h-11 items-center px-4 py-1"
+                  href={l.href}
+                  target={l.href.startsWith("/") ? undefined : "_blank"}
+                  rel={
+                    l.href.startsWith("/") ? undefined : "noopener noreferrer"
+                  }
                 >
-                  <span
-                    role="link"
-                    aria-disabled="true"
-                    title={ui.header.comingSoon}
-                  >
-                    <RollText hover={ui.header.comingSoon}>{l.label}</RollText>
-                  </span>
-                </li>
-              ) : (
-                <li
-                  key={l.label}
-                  className="rounded-4xl border border-app-bg px-4 py-1 font-bold transition-transform duration-300 hover:-translate-y-1"
-                >
-                  <a
-                    href={l.href}
-                    target={l.href.startsWith("/") ? undefined : "_blank"}
-                    rel={
-                      l.href.startsWith("/") ? undefined : "noopener noreferrer"
-                    }
-                  >
-                    {l.label}
-                  </a>
-                </li>
-              ),
-            )}
+                  {l.label}
+                </a>
+              </li>
+            ))}
           </ul>
         </div>
       </aside>

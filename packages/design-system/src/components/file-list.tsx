@@ -1,3 +1,4 @@
+import { cx } from "./cx.js";
 import type { HTMLAttributes, ReactNode } from "react";
 
 export type FileListItemTone = "neutral" | "add" | "modify" | "delete";
@@ -14,10 +15,6 @@ export interface FileListItem {
 export interface FileListProps extends HTMLAttributes<HTMLDivElement> {
   items: FileListItem[];
   onItemClick?: (item: FileListItem) => void;
-}
-
-function cx(...classes: Array<string | false | null | undefined>) {
-  return classes.filter(Boolean).join(" ");
 }
 
 export function FileList({

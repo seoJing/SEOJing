@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { getContentBySlug } from "@app/utils/content";
-import type { ContentFrontmatter } from "@app/utils";
+import { readNativeArticles } from "./native-article-export";
+import { seojingPalette } from "@app/design-system/tokens";
 import PptxGenJS from "pptxgenjs";
 import {
   buildPresentationExportManifest,
@@ -9,13 +9,13 @@ import {
   type PresentationExportScene,
 } from "../src/shared/presentation/presentation-export";
 
-const CONTENT_DIR = path.resolve(import.meta.dirname, "../content");
 const OUTPUT_DIR = path.resolve(
   import.meta.dirname,
-  "../public/presentation-artifacts",
+  "../.local/presentation-artifacts",
 );
 
 interface CliOptions {
+  input: string | null;
   slug: string | null;
   outDir: string;
   pptx: boolean;
@@ -24,6 +24,7 @@ interface CliOptions {
 
 function parseArgs(argv: string[]): CliOptions {
   const options: CliOptions = {
+    input: null,
     slug: null,
     outDir: OUTPUT_DIR,
     pptx: true,
@@ -32,7 +33,11 @@ function parseArgs(argv: string[]): CliOptions {
 
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === "--slug") {
+    if (arg === "--") continue;
+    if (arg === "--input") {
+      options.input = path.resolve(readOptionValue(argv, index, "--input"));
+      index += 1;
+    } else if (arg === "--slug") {
       options.slug = readOptionValue(argv, index, "--slug");
       index += 1;
     } else if (arg === "--out-dir") {
@@ -44,7 +49,7 @@ function parseArgs(argv: string[]): CliOptions {
     } else if (arg === "--pptx-only") {
       options.pptx = true;
       options.json = false;
-    }
+    } else throw new Error("알 수 없는 옵션 " + arg);
   }
 
   return options;
@@ -63,10 +68,6 @@ function readOptionValue(
   return value;
 }
 
-function titleOf(frontmatter: ContentFrontmatter, slug: string): string {
-  return frontmatter.title || slug.split("/").at(-1) || slug;
-}
-
 function ensureDir(dir: string) {
   fs.mkdirSync(dir, { recursive: true });
 }
@@ -81,50 +82,6 @@ function writeJson(filePath: string, value: unknown) {
   fs.renameSync(`${filePath}.tmp`, filePath);
 }
 
-function slugOutputDir(baseOutDir: string, slug: string): string {
-  const segments = slug.split("/");
-  if (
-    segments.some(
-      (segment) =>
-        !segment ||
-        segment === "." ||
-        segment === ".." ||
-        segment.includes(path.sep) ||
-        (path.win32.sep !== path.sep && segment.includes(path.win32.sep)),
-    )
-  ) {
-    throw new Error(`잘못된 content slug입니다: ${slug}`);
-  }
-
-  const resolvedBase = path.resolve(baseOutDir);
-  const resolvedOutputDir = path.resolve(
-    resolvedBase,
-    ...segments.map(encodeURIComponent),
-  );
-
-  if (
-    resolvedOutputDir !== resolvedBase &&
-    !resolvedOutputDir.startsWith(`${resolvedBase}${path.sep}`)
-  ) {
-    throw new Error(`출력 경로가 out-dir 범위를 벗어났습니다: ${slug}`);
-  }
-
-  return resolvedOutputDir;
-}
-
-function createManifest(slug: string): PresentationExportManifest {
-  const content = getContentBySlug(CONTENT_DIR, slug.split("/"));
-  if (!content) {
-    throw new Error(`content slug를 찾을 수 없습니다: ${slug}`);
-  }
-
-  return buildPresentationExportManifest({
-    slug,
-    title: titleOf(content.frontmatter, slug),
-    source: content.source,
-  });
-}
-
 function sanitizePptxText(value: string): string {
   return value
     .replace(/[\t\r]+/g, " ")
@@ -136,105 +93,140 @@ function addSceneSlide(
   pptx: PptxGenJS,
   scene: PresentationExportScene,
   totalSlides: number,
+  canonicalUrl: string,
 ) {
   const slide = pptx.addSlide();
   const isTitle = scene.kind === "title" || scene.order === 1;
-  const bgColor = isTitle ? "111827" : "FFFBF2";
-  const fgColor = isTitle ? "FFFFFF" : "111827";
-  const accentColor = isTitle ? "F4D35E" : "6B4EFF";
-
-  slide.background = { color: bgColor };
+  const { page, ink, body, highlight, inkMuted, primary, paperLight, code } =
+    seojingPalette;
+  const fgColor = (isTitle ? page : ink).slice(1);
+  const accentColor = (isTitle ? highlight : primary).slice(1);
+  const muted = (isTitle ? paperLight : inkMuted).slice(1);
+  const fontFace = "Apple SD Gothic Neo";
+  const snippet = scene.pptx.code;
+  slide.background = { color: (isTitle ? ink : page).slice(1) };
+  slide.addText(
+    isTitle
+      ? "SEO Jing   /   개발 기록"
+      : "SEO Jing   /   " + scene.order.toString().padStart(2, "0"),
+    {
+      x: 0.6,
+      y: 0.34,
+      w: 8.8,
+      h: 0.25,
+      fontFace,
+      fontSize: 10,
+      bold: true,
+      margin: 0,
+      color: accentColor,
+    },
+  );
   slide.addText(scene.title, {
-    x: 0.55,
-    y: isTitle ? 1.25 : 0.45,
-    w: 8.9,
-    h: isTitle ? 1.25 : 0.72,
-    fontFace: "Apple SD Gothic Neo",
-    fontSize: isTitle ? 30 : 22,
-    bold: true,
+    x: 0.6,
+    y: isTitle ? 0.94 : 0.75,
+    w: 8.8,
+    h: isTitle ? 1.55 : 1.05,
+    fontFace,
+    fontSize: isTitle ? 29 : 23,
     color: fgColor,
+    bold: true,
     margin: 0,
     fit: "shrink",
+    valign: "middle",
   });
-
-  if (scene.summary) {
+  if (scene.summary)
     slide.addText(scene.summary, {
-      x: 0.58,
-      y: isTitle ? 2.58 : 1.25,
-      w: 8.4,
-      h: isTitle ? 1.05 : 0.82,
-      fontFace: "Apple SD Gothic Neo",
-      fontSize: isTitle ? 15 : 12.5,
-      color: isTitle ? "E5E7EB" : "374151",
+      x: 0.6,
+      y: isTitle ? 2.65 : 1.85,
+      w: 8.75,
+      h: isTitle ? 1.45 : 0.88,
+      fontFace,
+      fontSize: isTitle ? 16 : 13,
       margin: 0,
-      breakLine: false,
       fit: "shrink",
+      valign: "top",
+      color: isTitle ? muted : body.slice(1),
     });
-  }
-
-  const bulletY = isTitle ? 3.78 : 2.25;
-  const bulletH = isTitle ? 1.45 : 2.55;
-  const bulletText = scene.bullets.map((bullet) => `• ${bullet}`).join("\n");
-  if (bulletText) {
-    slide.addShape(pptx.ShapeType.roundRect, {
-      x: 0.55,
-      y: bulletY - 0.18,
-      w: 8.3,
-      h: bulletH,
-      rectRadius: 0.08,
-      fill: { color: isTitle ? "1F2937" : "FFFFFF", transparency: 6 },
-      line: { color: isTitle ? "374151" : "E5E7EB", transparency: 30 },
+  if (!isTitle && snippet) {
+    const lines = snippet.replace(/\t/g, "  ").split("\n");
+    const excerpt = lines.slice(0, 7).map((line) => {
+      // Allow space for CJK glyphs in a line of monospace source.
+      let units = 0;
+      let result = "";
+      for (const char of line) {
+        units += char.codePointAt(0)! > 255 ? 2 : 1;
+        if (units > 94) return result + "…";
+        result += char;
+      }
+      return result;
     });
-    slide.addText(bulletText, {
-      x: 0.85,
-      y: bulletY,
-      w: 7.75,
-      h: bulletH - 0.25,
-      fontFace: "Apple SD Gothic Neo",
-      fontSize: 12.5,
-      color: fgColor,
-      breakLine: false,
+    if (lines.length > 7) excerpt.push("…");
+    slide.addText(excerpt.join("\n"), {
+      x: 0.6,
+      y: 2.83,
+      w: 8.8,
+      h: 1.92,
+      fontFace: "Menlo",
+      fontSize: 10,
+      margin: [6, 12, 6, 12],
       fit: "shrink",
-      margin: 0.05,
       valign: "middle",
+      fill: { color: code.slice(1) },
+      color: page.slice(1),
+    });
+  } else if (!isTitle && scene.bullets.length) {
+    slide.addText(scene.bullets.map((bullet) => "•  " + bullet).join("\n"), {
+      x: 0.6,
+      y: scene.summary ? 2.75 : 2,
+      w: 8.8,
+      h: scene.summary ? 2 : 2.75,
+      fontFace,
+      fontSize: 13,
+      margin: [6, 12, 6, 12],
+      fit: "shrink",
+      valign: "middle",
+      paraSpaceAfter: 4,
+      fill: { color: paperLight.slice(1) },
+      color: fgColor,
     });
   }
-
   slide.addShape(pptx.ShapeType.rect, {
-    x: 0.55,
-    y: 5.02,
-    w: 0.42,
-    h: 0.05,
+    x: 0.6,
+    y: 5.07,
+    w: 0.36,
+    h: 0.045,
     fill: { color: accentColor },
     line: { color: accentColor },
   });
-  slide.addText(`${scene.order}/${totalSlides} · ${scene.pptx.layoutHint}`, {
+  slide.addText(scene.order + " / " + totalSlides, {
     x: 1.1,
-    y: 4.88,
-    w: 3.3,
+    y: 4.94,
+    w: 3,
     h: 0.3,
-    fontFace: "Apple SD Gothic Neo",
-    fontSize: 8.5,
-    color: isTitle ? "D1D5DB" : "6B7280",
+    fontFace,
+    fontSize: 9,
+    color: muted,
     margin: 0,
   });
+  const url =
+    canonicalUrl +
+    (scene.sourceHeadingId
+      ? "#" + encodeURIComponent(scene.sourceHeadingId)
+      : "");
+  slide.addText("seojing.com  ↗", {
+    x: 6.4,
+    y: 4.94,
+    w: 3,
+    h: 0.3,
+    fontFace,
+    fontSize: 10,
+    align: "right",
+    margin: 0,
+    color: muted,
+    hyperlink: { url },
+  });
 
-  if (scene.tts) {
-    slide.addText(`TTS ${scene.tts.kind}: ${scene.tts.transcriptPath}`, {
-      x: 5.15,
-      y: 4.86,
-      w: 3.75,
-      h: 0.34,
-      fontFace: "Menlo",
-      fontSize: 7.2,
-      color: isTitle ? "D1D5DB" : "6B7280",
-      margin: 0,
-      fit: "shrink",
-      align: "right",
-    });
-  }
-
-  slide.addNotes(sanitizePptxText(scene.pptx.notes));
+  slide.addNotes(sanitizePptxText(scene.pptx.notes + "\n\n" + url));
 }
 
 async function writePptx(
@@ -244,9 +236,9 @@ async function writePptx(
   const PptxCtor = ((PptxGenJS as unknown as { default?: typeof PptxGenJS })
     .default ?? PptxGenJS) as typeof PptxGenJS;
   const pptx = new PptxCtor();
-  pptx.layout = "LAYOUT_WIDE";
-  pptx.author = "SEOJing / Hermes";
-  pptx.subject = "SEOJing presentation export spike";
+  pptx.layout = "LAYOUT_16x9";
+  pptx.author = "SEOJing";
+  pptx.subject = "SEOJing 기술 블로그";
   pptx.title = manifest.title;
   pptx.company = "SEOJing";
   pptx.theme = {
@@ -255,7 +247,7 @@ async function writePptx(
   };
 
   for (const scene of manifest.scenes) {
-    addSceneSlide(pptx, scene, manifest.scenes.length);
+    addSceneSlide(pptx, scene, manifest.scenes.length, manifest.canonicalUrl);
   }
 
   ensureDir(path.dirname(filePath));
@@ -264,15 +256,23 @@ async function writePptx(
 
 async function main() {
   const options = parseArgs(process.argv.slice(2));
-  if (!options.slug) {
+  if (!options.slug || !options.input) {
     console.error(
-      "사용법: pnpm --filter @app/web run export:presentation -- --slug <content/slug> [--out-dir <dir>] [--json-only|--pptx-only]",
+      "사용법: pnpm --filter @app/web run export:presentation -- --input <articles.json> --slug <slug> [--out-dir <dir>] [--json-only|--pptx-only]",
     );
     process.exit(1);
   }
 
-  const manifest = createManifest(options.slug);
-  const outDir = slugOutputDir(options.outDir, options.slug);
+  const article = readNativeArticles(options.input).find(
+    (item) => item.slug === options.slug,
+  );
+  if (!article)
+    throw new Error("내보낸 문서에서 글을 찾을 수 없습니다. " + options.slug);
+  const manifest = buildPresentationExportManifest(article);
+  const outDir = path.resolve(
+    options.outDir,
+    ...article.slug.split("/").map(encodeURIComponent),
+  );
   const manifestPath = path.join(outDir, "manifest.json");
   const pptxPath = path.join(outDir, manifest.pptx.fileName);
 

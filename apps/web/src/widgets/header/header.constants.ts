@@ -1,16 +1,5 @@
-import type { DropdownItem } from "@app/ui";
-
-export const blogNavItems: DropdownItem[] = [
-  { label: "All Posts", href: "/blog" },
-  { label: "SEO Jing", href: "/blog/SEOJing" },
-  { label: "okayJing", href: "/blog/okayJing" },
-  { label: "KD Team", href: "/blog/kd-team" },
-  { label: "CLAB Coreteam", href: "/blog/clab" },
-  { label: "Study", href: "/blog/study" },
-];
-
-export const portfolioNavItems: DropdownItem[] = [
-  { label: "이력서", href: "/" },
-  { label: "포트폴리오", href: "/portfolio" },
-  { label: "스킬", href: "/skills" },
+export const siteLinks = [
+  { href: "/blog", label: "블로그" },
+  { href: "/", label: "이력서" },
+  { href: "/design-system", label: "디자인 시스템" },
 ];

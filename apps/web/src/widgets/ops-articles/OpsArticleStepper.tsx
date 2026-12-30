@@ -1,5 +1,6 @@
 "use client";
 
+import { ButtonLink } from "@app/design-system";
 import { useEffect, useState } from "react";
 
 type ArticleRef = { slug: string; updatedAt: string };
@@ -37,25 +38,25 @@ export function OpsArticleStepper({ slug }: { slug: string }) {
       className="mt-4 flex items-center justify-between gap-3 text-sm"
     >
       {previous ? (
-        <a
-          className="rounded-lg border border-zinc-300 px-3 py-2 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+        <ButtonLink
+          size="sm"
           href={`/ops/articles/edit?slug=${encodeURIComponent(previous.slug)}`}
         >
           ← 이전 글
-        </a>
+        </ButtonLink>
       ) : (
         <span />
       )}
-      <span className="text-zinc-500">
+      <span className="ops-muted">
         {index + 1} / {articles.length}
       </span>
       {next ? (
-        <a
-          className="rounded-lg border border-zinc-300 px-3 py-2 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+        <ButtonLink
+          size="sm"
           href={`/ops/articles/edit?slug=${encodeURIComponent(next.slug)}`}
         >
           다음 글 →
-        </a>
+        </ButtonLink>
       ) : (
         <span />
       )}

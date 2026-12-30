@@ -33,7 +33,7 @@ export default async function AnalyticsPage() {
   const hasLiveData = summary.total_events > 0;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 text-zinc-950 dark:text-zinc-50">
+    <div className="mx-auto max-w-6xl px-4 py-10 text-zinc-950 dark:text-zinc-50">
       <section className="rounded-3xl border border-zinc-200 bg-white/80 p-6 shadow-sm backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/70 md:p-8">
         <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
           Public analytics · {sourceLabel(summary.source)}
@@ -166,7 +166,7 @@ export default async function AnalyticsPage() {
           채워집니다.
         </section>
       ) : null}
-    </main>
+    </div>
   );
 }
 

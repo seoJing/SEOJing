@@ -1,5 +1,5 @@
-/* 포스트잇·텍스트 모션은 웹 이력서 안에서만 적용합니다. */
-:where(.resume-site) {
+/* Scope motion to surfaces that opt in. */
+:where(.resume-site, .sj-motion) {
   .sn {
     --sn-r: 18px;
     position: relative;

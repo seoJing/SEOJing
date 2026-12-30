@@ -1,6 +1,10 @@
+import { cx } from "./cx.js";
 import type { HTMLAttributes, ReactNode } from "react";
 
-export interface CodePanelProps extends HTMLAttributes<HTMLDivElement> {
+export interface CodePanelProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  "title"
+> {
   title?: ReactNode;
   meta?: ReactNode;
 }
@@ -8,10 +12,6 @@ export interface CodePanelProps extends HTMLAttributes<HTMLDivElement> {
 export interface CodeLine {
   content: string;
   tone?: "add" | "del" | "neutral";
-}
-
-function cx(...classes: Array<string | false | null | undefined>) {
-  return classes.filter(Boolean).join(" ");
 }
 
 export function CodePanel({

@@ -21,10 +21,12 @@ export function FileItem({
   return (
     <a
       href={file.href}
+      aria-current={isHighLighting ? "page" : undefined}
       className={cn(
         "flex w-full items-center",
         "border-b border-gray-200 dark:border-gray-800",
-        isHighLighting ? "border-l-4 border-l-blue-600" : "",
+        isHighLighting &&
+          "border-l-4 border-l-(--sj-color-primary) bg-(--sj-color-paper-raised)",
         "hover:bg-gray-100 dark:hover:bg-gray-800/50",
         "cursor-pointer transition-colors",
         EXPLORER_TEXT_SIZES[size],
@@ -41,16 +43,24 @@ export function FileItem({
         className={cn(
           "flex-1 text-left font-sans truncate",
           isHighLighting
-            ? "text-blue-600 font-semibold"
+            ? "text-(--sj-color-primary) font-semibold"
             : file.visited
-              ? "text-gray-400 dark:text-gray-500"
+              ? "text-(--sj-color-ink-muted)"
               : "text-gray-800 dark:text-gray-200",
         )}
       >
         {file.name}
       </span>
+      {isHighLighting && (
+        <span
+          aria-hidden="true"
+          className="shrink-0 text-xs font-semibold text-(--sj-color-primary)"
+        >
+          현재 글
+        </span>
+      )}
       {file.size && (
-        <span className="shrink-0 text-right text-xs text-gray-400 dark:text-gray-500 min-w-12">
+        <span className="shrink-0 text-right text-xs text-(--sj-color-ink-muted) min-w-12">
           {file.size}
         </span>
       )}

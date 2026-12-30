@@ -1,42 +1,38 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildNativeTtsArticleManifest,
-  buildTtsArticleManifest,
-  extractTtsSections,
-  normalizeText,
-  stripMdx,
-} from "./tts-artifacts";
+import { buildNativeTtsArticleManifest } from "./tts-artifacts";
+import { articleSections, firstWords } from "../content/article-sections";
+import type { DocumentNode, NativeArticle } from "../content/native-document";
 
-describe("TTS artifact manifest", () => {
-  it("builds 2-minute, 5-minute, and section artifacts tied to canonical slug", () => {
-    const manifest = buildTtsArticleManifest({
-      slug: "study/backend/day1",
-      title: "백엔드 스터디 Day 1",
-      source: `# 백엔드 스터디 Day 1
+function make(...content: DocumentNode[]): NativeArticle {
+  return {
+    slug: "study/backend/day1",
+    title: "백엔드 스터디 Day 1",
+    document: { type: "doc", content },
+  };
+}
+const text = (text: string) => ({ type: "text", text });
+const p = (...content: DocumentNode[]) => ({ type: "paragraph", content });
+const heading = (title: string, level = 2) => ({
+  type: "heading",
+  attrs: { level },
+  content: [text(title)],
+});
 
-첫 문단입니다. [링크](https://example.com)를 포함합니다.
-
-## 요청 흐름
-
-브라우저가 서버에 요청하고 서버가 응답합니다.
-
-## 파일 역할
-
-컨트롤러와 서비스가 나뉩니다.
-`,
-      generatedAt: "2026-06-08T00:00:00.000Z",
-    });
-
-    expect(manifest.slug).toBe("study/backend/day1");
+describe("CMS narration", () => {
+  it("keeps the Korean inline text and the public heading anchors, even on repeats", () => {
+    const input = make(
+      heading("백엔드 스터디 Day 1", 1),
+      p(text("글"), text("입니다.")),
+      heading("요청 흐름"),
+      p(text("브라우저"), text("가 요청합니다.")),
+      heading("요청 흐름"),
+      p(text("서버가 응답합니다.")),
+    );
+    const manifest = buildNativeTtsArticleManifest(input);
     expect(manifest.canonicalUrl).toBe(
       "https://seojing.com/blog/study/backend/day1",
     );
-    expect(manifest.cacheKey).toBe("tts:v1:study/backend/day1");
-    expect(manifest.sections.map((section) => section.id)).toEqual([
-      "요청-흐름",
-      "파일-역할",
-    ]);
-    expect(manifest.artifacts.map((artifact) => artifact.kind)).toEqual([
+    expect(manifest.artifacts.map((x) => x.kind)).toEqual([
       "summary-2m",
       "core-5m",
       "section",
@@ -46,72 +42,123 @@ describe("TTS artifact manifest", () => {
       id: "study__backend__day1__summary-2m",
       chunkId: "summary-2m",
       targetDurationSeconds: 120,
-      audioPath: "/tts-artifacts/study/backend/day1/summary-2m.mp3",
       status: "pending",
+      audioPath: "/tts-artifacts/study/backend/day1/summary-2m.mp3",
+      text: "글입니다. 요청 흐름 브라우저가 요청합니다. 요청 흐름 서버가 응답합니다.",
     });
+    expect(manifest.sections.map((x) => x.id)).toEqual([
+      "요청-흐름-2",
+      "요청-흐름-4",
+    ]);
     expect(manifest.artifacts[2]).toMatchObject({
-      sectionId: "요청-흐름",
-      chunkId: "요청-흐름",
+      sectionId: "요청-흐름-2",
+      chunkId: "요청-흐름-2",
       transcriptPath: "/tts-artifacts/study/backend/day1/section-001.txt",
     });
-  });
-
-  it("deduplicates repeated heading ids", () => {
-    const sections = extractTtsSections(`## 반복\n내용\n## 반복\n다른 내용`);
-    expect(sections.map((section) => section.id)).toEqual(["반복", "반복-2"]);
-  });
-
-  it("does not create section artifacts from headings inside fenced code blocks", () => {
-    const sections = extractTtsSections(
-      `## 실제 섹션\n\n\`\`\`md\n## 코드 안 제목\n\`\`\`\n\n설명`,
+    expect(buildNativeTtsArticleManifest(input).cacheKey).toBe(
+      manifest.cacheKey,
     );
-    expect(sections.map((section) => section.id)).toEqual(["실제-섹션"]);
-  });
-
-  it("respects markdown fence marker length and tilde fences", () => {
-    const sections = extractTtsSections(
-      `## 실제 섹션\n\n~~~~md\n## 코드 안 제목\n\`\`\`\n### 여전히 코드\n~~~~\n\n설명`,
-    );
-    expect(sections.map((section) => section.id)).toEqual(["실제-섹션"]);
-  });
-
-  it("strips MDX syntax before feeding text to TTS", () => {
     expect(
-      normalizeText(
-        stripMdx(
-          "```ts\nconst x = 1\n```\n~~~md\n## 코드 안 제목\n~~~\n## 제목\n- [링크](https://example.com)와 `코드`",
-        ),
-      ),
-    ).toContain("제목 링크와 코드");
+      buildNativeTtsArticleManifest(make(p(text("수정함")))).cacheKey,
+    ).not.toBe(manifest.cacheKey);
   });
-
-  it("builds deterministic narration from native DOCUMENT content", () => {
-    const manifest = buildNativeTtsArticleManifest({
-      slug: "native/article",
-      title: "Native article",
-      generatedAt: "2026-10-22T00:00:00.000Z",
-      document: {
-        type: "doc",
+  it("does not parse literal text as headings or speak code, quiz answers or link destinations", () => {
+    const input = make(
+      heading("본문"),
+      p(text("## [문법] <prefix>"), { type: "hardBreak" }, text("설명")),
+      { type: "codeBlock", content: [text("## 비밀 코드")] },
+      { type: "image", attrs: { src: "/x", alt: "그림" } },
+      {
+        type: "quiz",
+        attrs: { items: [{ question: "왜일까요?", answer: "정답" }, null] },
+      },
+      p(text("끝")),
+    );
+    expect(buildNativeTtsArticleManifest(input).sections).toMatchObject([
+      { title: "본문", text: "## [문법] <prefix> 설명 그림 왜일까요? 끝" },
+    ]);
+  });
+  it("keeps notes, lists, captions, table rows and nested prose in document order", () => {
+    const document = make(
+      heading(" "),
+      heading("개요"),
+      {
+        type: "callout",
+        attrs: { title: "알림" },
+        content: [p(text("첫 문단"))],
+      },
+      {
+        type: "orderedList",
         content: [
           {
-            type: "heading",
-            attrs: { level: 2 },
-            content: [{ type: "text", text: "Native heading" }],
-          },
-          {
-            type: "paragraph",
-            content: [{ type: "text", text: "Native body text." }],
+            type: "listItem",
+            content: [
+              p(text("항목")),
+              { type: "blockquote", content: [p(text("인용"))] },
+            ],
           },
         ],
       },
-    });
-    expect(manifest.artifacts.map((artifact) => artifact.text)).toEqual([
-      "Native heading Native body text.",
-      "Native heading Native body text.",
-      "Native body text.",
-    ]);
-    expect(manifest.sections).toMatchObject([
-      { title: "Native heading", text: "Native body text." },
-    ]);
+      { type: "image", attrs: { alt: "그래프", caption: "응답 시간" } },
+      {
+        type: "table",
+        content: [{ type: "tableRow", content: [p(text("A")), p(text("B"))] }],
+      },
+      heading("세부", 4),
+      p(text("끝")),
+    );
+    expect(buildNativeTtsArticleManifest(document).sections[0]?.text).toBe(
+      "알림 첫 문단 항목 인용 응답 시간 A · B 세부 끝",
+    );
+    expect(articleSections(document)[1]?.bullets).toEqual(["항목", "A · B"]);
+  });
+  it("preserves the conclusion of long articles and keeps the two reading budgets distinct", () => {
+    const parts = Array.from({ length: 28 }, (_, i) => [
+      heading("단계 " + i),
+      p(
+        text(
+          "시작 문장입니다. " +
+            "과정 ".repeat(60) +
+            "정리합니다. " +
+            i +
+            "단계의 결론입니다.",
+        ),
+      ),
+    ]).flat();
+    const { artifacts } = buildNativeTtsArticleManifest(make(...parts));
+    const summary = artifacts[0]!.text;
+    const core = artifacts[1]!.text;
+    expect(summary).toContain("0단계의 결론입니다.");
+    expect(summary).toContain("27단계의 결론입니다.");
+    expect(core).toContain("27단계의 결론입니다.");
+    expect(summary.split(" ").length).toBeLessThanOrEqual(220);
+    expect(core.split(" ").length).toBeLessThanOrEqual(600);
+    expect(summary.length).toBeLessThan(core.length);
+    const single = buildNativeTtsArticleManifest(
+      make(p(text("반복 ".repeat(620)))),
+    );
+    expect(single.artifacts[0]!.text).toMatch(/…$/);
+    expect(single.artifacts[0]!.text.split(" ")).toHaveLength(220);
+  });
+  it("keeps the cause in a following paragraph when the introduction is long", () => {
+    const input = make(
+      heading("어떻게 생겼나요"),
+      p(text("첫 문장입니다. " + "처음 이야기입니다. ".repeat(150))),
+      p(
+        text(
+          "두 번째 단락에서 원인을 찾았습니다. " +
+            "테스트를 기록합니다. ".repeat(120),
+        ),
+      ),
+    );
+    const short = buildNativeTtsArticleManifest(input).artifacts[0]!.text;
+    expect(short).toContain("두 번째 단락에서 원인을 찾았습니다.");
+    expect(short).toContain("첫 문장입니다.");
+  });
+  it("reports an empty source and limits transcript length", () => {
+    expect(
+      buildNativeTtsArticleManifest(make({ type: "codeBlock" })).artifacts[0],
+    ).toMatchObject({ status: "failed", degradedReason: "empty-source-text" });
+    expect(firstWords("하나 두 개", 2)).toBe("하나 두 …");
   });
 });

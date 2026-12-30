@@ -1,7 +1,13 @@
 {
   "name": "@app/design-system",
+  "version": "0.1.0-alpha.0",
+  "description": "SEO Jing Paper · 이력서, 기술 블로그와 CMS의 React 컴포넌트와 디자인 토큰",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "**/motion/gsap.*"
+  ],
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -10,15 +16,21 @@
     "./motion/gsap": "./src/motion/gsap.ts",
     "./motion/styles.css": "./src/motion/styles.css",
     "./styles.css": "./src/styles.css",
-    "./tokens": "./src/tokens.ts"
+    "./tokens": "./src/tokens.ts",
+    "./foundations.css": "./src/foundations.css",
+    "./tailwind.css": "./src/tailwind.css",
+    "./fonts.css": "./src/fonts.css"
   },
   "scripts": {
-    "lint": "eslint .",
+    "lint": "node --experimental-strip-types scripts/tokens.mjs --check && eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "tokens": "node --experimental-strip-types scripts/tokens.mjs",
+    "typecheck": "tsc --noEmit",
+    "package:local": "node --experimental-strip-types scripts/tokens.mjs --check && tsc -p tsconfig.package.json && node scripts/package.mjs && pnpm --dir dist/kit pack --pack-destination .."
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -44,9 +56,5 @@
     "react-dom": "^19.2.8",
     "typescript": "^5.0.0",
     "vitest": "^4.1.0"
-  },
-  "peerDependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
   }
 }

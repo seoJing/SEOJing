@@ -1,0 +1,67 @@
+.sj-dialog.journal-quote-dialog {
+  width: min(32rem, 100vw - 2rem);
+  .sj-dialog__body {
+    display: grid;
+    gap: 1rem;
+  }
+  .sj-dialog__header {
+    min-height: 3.75rem;
+  }
+  .sj-dialog__body > .sj-icon-action {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.75rem;
+  }
+  .sj-dialog__actions {
+    justify-content: space-between;
+    gap: 0.375rem;
+    position: sticky;
+    bottom: 0;
+    background: var(--sj-color-paper-surface);
+  }
+  .sj-dialog__body p {
+    font-size: 0.875rem;
+    line-height: 1.55;
+    word-break: keep-all;
+    color: var(--sj-color-ink-muted);
+  }
+  canvas {
+    width: min(100%, 52svh);
+    height: auto;
+    margin-inline: auto;
+    border-radius: var(--sj-radius-sm);
+  }
+  .sj-copy {
+    min-width: 0;
+  }
+  .sj-copy [role="status"]:not(:empty) {
+    flex-basis: 100%;
+  }
+}
+.journal-quote-dialog__choices {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  > div:not(.sj-segments) {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  [role="status"] {
+    font: 500 0.8rem var(--sj-font-mono);
+  }
+}
+@media (max-width: 25rem) {
+  .journal-quote-dialog__choices {
+    justify-content: center;
+  }
+  .journal-quote-dialog__choices .sj-segments button {
+    font-size: 0.8125rem;
+    padding-inline: 0.625rem;
+  }
+  .journal-quote-dialog .sj-dialog__actions {
+    padding: 0.875rem;
+  }
+}

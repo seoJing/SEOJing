@@ -1,15 +1,11 @@
 import type { Metadata } from "vinext/shims/metadata";
-import { Geist_Mono } from "next/font/google";
-import { QueryProvider } from "./providers/query-provider";
-import { ThemeProvider, ThemeScript } from "@app/ui";
+import { ThemeProvider, ThemeScript } from "@app/ui/theme";
+import "@app/design-system/styles.css";
+import "@app/design-system/fonts.css";
+import "@app/design-system/motion/styles.css";
 import "./globals.css";
 import { buildSiteMetadata } from "@/shared/seo/metadata";
 import { JsonLd, websiteJsonLd } from "@/shared/seo/json-ld";
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = buildSiteMetadata();
 
@@ -25,10 +21,8 @@ export default function RootLayout({
         <ThemeScript />
         <JsonLd data={websiteJsonLd()} />
       </head>
-      <body className={geistMono.variable}>
-        <ThemeProvider>
-          <QueryProvider>{children}</QueryProvider>
-        </ThemeProvider>
+      <body>
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );

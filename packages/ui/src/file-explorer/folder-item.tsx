@@ -27,11 +27,11 @@ export function FolderItem({ folder, onClick, size = "md" }: FolderItemProps) {
       <FolderIcon
         className={cn("shrink-0", FOLDER_ICON_COLOR, EXPLORER_ICON_SIZES[size])}
       />
-      <span className="flex-1 text-left text-gray-800 dark:text-gray-200 font-sans">
+      <span className="flex-1 wrap-anywhere text-left text-gray-800 dark:text-gray-200 font-sans">
         {folder.name}
       </span>
       {folder.itemCount !== undefined && (
-        <span className="shrink-0 text-xs text-gray-400 dark:text-gray-500">
+        <span className="shrink-0 text-xs text-(--sj-color-ink-muted)">
           {folder.itemCount}개
         </span>
       )}

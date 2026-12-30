@@ -7,7 +7,12 @@ export function ArticleTable({
   ...props
 }: ArticleTableProps) {
   return (
-    <div className="my-6 overflow-x-auto rounded-lg border border-gray-300 dark:border-gray-600">
+    <div
+      className="article-table-scroll my-8 overflow-x-auto"
+      tabIndex={0}
+      role="region"
+      aria-label="본문 표"
+    >
       <table
         className={cn("min-w-full border-collapse text-sm", className)}
         {...props}

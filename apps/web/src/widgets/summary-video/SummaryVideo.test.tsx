@@ -15,10 +15,11 @@ describe("SummaryVideo", () => {
       <SummaryVideo
         title="Qwen3-TTS MLX를 검토했지만 Supertonic3로 돌아온 이유"
         video={{
-          src: "/summary-videos/okayJing/voice/qwen3/summary-short.mp4",
+          src: "/summary-videos/okayJing/voice/qwen3-tts-mlx-to-supertonic3/summary-short.mp4",
           title: "Qwen3-TTS 대신 Supertonic3를 고른 운영 기준",
           caption: "포스트 주제를 벗어나지 않는 1분 요약입니다.",
-          subtitles: "/summary-videos/okayJing/voice/qwen3/subtitles.srt",
+          subtitles:
+            "/summary-videos/okayJing/voice/qwen3-tts-mlx-to-supertonic3/subtitles.srt",
         }}
       />,
     );
@@ -29,15 +30,15 @@ describe("SummaryVideo", () => {
     );
     expect(video).toHaveAttribute(
       "src",
-      "/summary-videos/okayJing/voice/qwen3/summary-short.mp4",
+      "/summary-videos/okayJing/voice/qwen3-tts-mlx-to-supertonic3/summary-short.mp4",
     );
-    expect(screen.getByText("SEOJing post brief")).toBeInTheDocument();
+    expect(screen.getByText("요약 영상 보기")).toBeInTheDocument();
     expect(
       screen.getByText("포스트 주제를 벗어나지 않는 1분 요약입니다."),
     ).toBeInTheDocument();
-    expect(video.querySelector("track")).toHaveAttribute(
+    expect(video?.querySelector("track")).toHaveAttribute(
       "src",
-      "/summary-videos/okayJing/voice/qwen3/subtitles.srt",
+      "/summary-videos/okayJing/voice/qwen3-tts-mlx-to-supertonic3/subtitles.vtt",
     );
   });
 
@@ -52,12 +53,28 @@ describe("SummaryVideo", () => {
     );
 
     const video = container.querySelector("video");
-    expect(video).toHaveAccessibleName("요약 영상 파이프라인 요약 쇼츠");
+    expect(video).toHaveAccessibleName("요약 영상 파이프라인 요약 영상");
     expect(video?.querySelector("track")).not.toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "포스트의 핵심만 짧게 먼저 보고, 자세한 판단과 근거는 본문에서 이어집니다.",
-      ),
-    ).toBeInTheDocument();
+    expect(video).toHaveAttribute("preload", "none");
+    expect(container.querySelector("details")).not.toHaveAttribute("open");
+  });
+
+  it.each([
+    ["https://example.com/ko.vtt?rev=1", true],
+    ["/legacy.srt", false],
+  ] as const)("handles a custom subtitle source %s", (subtitles, supported) => {
+    const { container } = render(
+      <SummaryVideo title="세션" video={{ src: "/post.mp4", subtitles }} />,
+    );
+    if (supported)
+      expect(container.querySelector("track")).toHaveAttribute(
+        "src",
+        subtitles,
+      );
+    else
+      expect(container.querySelector("a[download]")).toHaveAttribute(
+        "href",
+        subtitles,
+      );
   });
 });

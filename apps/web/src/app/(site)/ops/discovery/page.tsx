@@ -135,17 +135,17 @@ export default function OpsDiscoveryPage() {
 
   if (error && !report) {
     return (
-      <main className="mx-auto max-w-6xl px-4 py-16 text-zinc-950 dark:text-zinc-50">
+      <div className="mx-auto max-w-6xl px-4 py-16 text-zinc-950 dark:text-zinc-50">
         <h1 className="text-3xl font-bold">SEOJing 발견 분석</h1>
         <p className="mt-5 rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800">
           발견 데이터를 가져오지 못했습니다: {error}
         </p>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-10 text-zinc-950 dark:text-zinc-50">
+    <div className="mx-auto max-w-6xl px-4 py-10 text-zinc-950 dark:text-zinc-50">
       <header className="rounded-3xl border border-zinc-200 bg-white/80 p-6 dark:border-zinc-800 dark:bg-zinc-950/70 md:p-8">
         <p className="text-sm font-medium text-zinc-500">
           Internal ops · 검색·AI 발견
@@ -299,7 +299,7 @@ export default function OpsDiscoveryPage() {
           )}
         </section>
       </div>
-    </main>
+    </div>
   );
 }
 

@@ -6,3 +6,4 @@ dist
 pnpm-lock.yaml
 coverage
 .agent-local
+packages/design-system/src/foundations.css

@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { cssToRgb } from "../color";
-import { prefersReducedMotion } from "../gsap";
+import { cssToRgb } from "../color.js";
+import { prefersReducedMotion } from "../gsap.js";
 // The renderer and solver are already on the base branch (#73).
-import { exitEdge, returnOffset, type Edge } from "../peel-flight";
-import { PeelGL } from "../peel-gl";
-import { PeelSim } from "../peel-sim";
+import { exitEdge, returnOffset, type Edge } from "../peel-flight.js";
+import { PeelGL } from "../peel-gl.js";
+import { PeelSim } from "../peel-sim.js";
 
 type Props = {
   /** 노트에 담길 내용(카드 등). 호버할 때 한 장의 텍스처로 캡처되어 3D 메시에 입혀집니다. */

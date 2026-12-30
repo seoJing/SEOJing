@@ -88,4 +88,51 @@ describe("native DOCUMENT TTS generator", () => {
     expect(fs.readFileSync(sentinel, "utf8")).toBe("preserve me");
     expect(fs.readdirSync(outputDir)).toEqual(["existing.json"]);
   });
+
+  it("preserves unrelated files on a successful export and retains public path casing", () => {
+    const root = temporaryDirectory();
+    const inputPath = path.join(root, "articles.json");
+    const outputDir = path.join(root, "output");
+    fs.mkdirSync(outputDir);
+    const sentinel = path.join(outputDir, "notes.md");
+    fs.writeFileSync(sentinel, "사용자 메모");
+    fs.writeFileSync(
+      inputPath,
+      JSON.stringify([article("SEOJing/기록"), article("seojing/other")]),
+    );
+    const rows = generateNativeTtsArtifacts({ inputPath, outputDir });
+    expect(rows.map((row) => row.slug)).toContain("SEOJing/기록");
+    expect(fs.readFileSync(sentinel, "utf8")).toBe("사용자 메모");
+    expect(
+      fs.existsSync(
+        path.join(
+          outputDir,
+          "SEOJing",
+          encodeURIComponent("기록"),
+          "manifest.json",
+        ),
+      ),
+    ).toBe(true);
+  });
+  it.each([
+    [[{ ...article(), status: "DRAFT" }], "only PUBLISHED"],
+    [[article("Post/A"), article("post/a")], "duplicate artifact path"],
+    [[article("https://example.org")], "unsafe artifact path"],
+    [[article("a/%2e%2e")], "unsafe artifact path"],
+    [[article("a/")], "unsafe artifact path"],
+    [[article("a//b")], "unsafe artifact path"],
+    [
+      [{ ...article(), body: { document: { type: "doc", content: [] } } }],
+      "native DOCUMENT body is required",
+    ],
+  ] as const)("fails closed on invalid exports (%#)", (input, error) => {
+    const root = temporaryDirectory();
+    const inputPath = path.join(root, "articles.json");
+    const outputDir = path.join(root, "output");
+    fs.writeFileSync(inputPath, JSON.stringify(input));
+    expect(() => generateNativeTtsArtifacts({ inputPath, outputDir })).toThrow(
+      error,
+    );
+    expect(fs.existsSync(outputDir)).toBe(false);
+  });
 });

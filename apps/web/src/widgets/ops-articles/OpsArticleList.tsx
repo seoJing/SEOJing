@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { formatDateOnly } from "@app/utils";
+import { Badge, Button, Input, Select } from "@app/design-system";
 
 type ArticleRow = {
   slug: string;
@@ -19,9 +20,6 @@ type Result = {
 };
 const PAGE_SIZE = 20;
 const statusLabels = { DRAFT: "비공개", PUBLISHED: "공개", ARCHIVED: "보관" };
-const inputClass =
-  "mt-1 w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700";
-const buttonClass = "rounded-lg border px-3 py-2 text-sm disabled:opacity-40";
 
 export function OpsArticleList() {
   const [rows, setRows] = useState<ArticleRow[]>([]);
@@ -217,86 +215,71 @@ export function OpsArticleList() {
     }
   }
   return (
-    <section
-      aria-busy={busy || loading}
-      className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6"
-    >
+    <section aria-busy={busy || loading} className="ops-doc">
       <fieldset
         disabled={busy}
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        className="ops-filters grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
       >
-        <label className="text-sm font-medium">
-          검색
-          <input
-            aria-label="글 검색"
-            maxLength={200}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              reset();
-            }}
-            placeholder="제목, slug 또는 카테고리"
-            className={inputClass}
-          />
-        </label>
-        <label className="text-sm font-medium">
-          카테고리
-          <select
-            aria-label="카테고리 필터"
-            value={category}
-            onChange={(event) => {
-              setCategory(event.target.value);
-              reset();
-            }}
-            className={inputClass}
-          >
-            <option value="all">전체</option>
-            {[...new Set(rows.map((row) => row.category).filter(Boolean))]
-              .sort()
-              .map((value) => (
-                <option key={value}>{value}</option>
-              ))}
-          </select>
-        </label>
-        <label className="text-sm font-medium">
-          상태
-          <select
-            aria-label="상태 필터"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value);
-              reset();
-            }}
-            className={inputClass}
-          >
-            <option value="active">활성</option>
-            <option value="all">전체</option>
-            <option value="PUBLISHED">공개</option>
-            <option value="DRAFT">비공개</option>
-            <option value="ARCHIVED">보관</option>
-          </select>
-        </label>
-        <label className="text-sm font-medium">
-          형식
-          <select
-            aria-label="형식 필터"
-            value={format}
-            onChange={(event) => {
-              setFormat(event.target.value);
-              reset();
-            }}
-            className={inputClass}
-          >
-            <option value="all">전체</option>
-            <option value="DOCUMENT">CMS 문서</option>
-            <option value="BLOCKS">기존 CMS 블록</option>
-            <option value="MDX">이전 형식</option>
-          </select>
-        </label>
+        <Input
+          label="검색"
+          aria-label="글 검색"
+          maxLength={200}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            reset();
+          }}
+          placeholder="제목, slug 또는 카테고리"
+        />
+        <Select
+          label="카테고리"
+          aria-label="카테고리 필터"
+          value={category}
+          onChange={(event) => {
+            setCategory(event.target.value);
+            reset();
+          }}
+        >
+          <option value="all">전체</option>
+          {[...new Set(rows.map((row) => row.category).filter(Boolean))]
+            .sort()
+            .map((value) => (
+              <option key={value}>{value}</option>
+            ))}
+        </Select>
+        <Select
+          label="상태"
+          aria-label="상태 필터"
+          value={status}
+          onChange={(event) => {
+            setStatus(event.target.value);
+            reset();
+          }}
+        >
+          <option value="active">활성</option>
+          <option value="all">전체</option>
+          <option value="PUBLISHED">공개</option>
+          <option value="DRAFT">비공개</option>
+          <option value="ARCHIVED">보관</option>
+        </Select>
+        <Select
+          label="형식"
+          aria-label="형식 필터"
+          value={format}
+          onChange={(event) => {
+            setFormat(event.target.value);
+            reset();
+          }}
+        >
+          <option value="all">전체</option>
+          <option value="DOCUMENT">CMS 문서</option>
+          <option value="BLOCKS">기존 CMS 블록</option>
+          <option value="MDX">이전 형식</option>
+        </Select>
       </fieldset>
       {loading ? <p className="mt-5 text-sm">글 목록 불러오는 중…</p> : null}
       {error ? (
-        <p role="alert" className="mt-5 text-sm text-rose-600">
+        <p role="alert" className="mt-5 text-sm ops-error">
           {error}
         </p>
       ) : null}
@@ -304,18 +287,19 @@ export function OpsArticleList() {
         {progress}
       </p>
       {failures.length ? (
-        <ul aria-label="처리 실패" className="my-3 text-sm text-rose-700">
+        <ul aria-label="처리 실패" className="my-3 text-sm ops-error">
           {failures.map((item) => (
             <li key={item.slug}>
               {item.slug}: {item.error}{" "}
               {item.retryAction ? (
-                <button
+                <Button
                   disabled={busy}
-                  className={buttonClass}
+                  variant="outline"
+                  size="sm"
                   onClick={() => void reconcile(item.slug)}
                 >
                   공개 상태 확인 · {item.slug}
-                </button>
+                </Button>
               ) : null}
             </li>
           ))}
@@ -323,49 +307,58 @@ export function OpsArticleList() {
       ) : null}
       {!loading && (!error || rows.length > 0) ? (
         <>
-          <p className="mt-4 text-sm text-zinc-500">
+          <p className="mt-4 text-sm ops-muted">
             {filtered.length}개 글 · 최근 수정일 순
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span role="status">{selected.size}개 선택</span>
-            <button
-              className={buttonClass}
+            <Button
+              variant="outline"
+              size="sm"
               disabled={busy || !filtered.length}
               onClick={() =>
                 setSelected(new Set(filtered.map((row) => row.slug)))
               }
             >
               현재 필터 전체 {filtered.length}개 선택
-            </button>
-            <button
-              className={buttonClass}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               disabled={busy || !selected.size}
               onClick={() => setSelected(new Set())}
             >
               선택 해제
-            </button>
-            <button
-              className={buttonClass}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               disabled={busy || !selected.size}
               onClick={() => void mutate("bulkPublish")}
             >
               선택 공개
-            </button>
-            <button
-              className={buttonClass}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               disabled={busy || !selected.size}
               onClick={() => void mutate("bulkUnpublish")}
             >
               선택 비공개
-            </button>
+            </Button>
           </div>
-          <p className="mt-2 text-xs text-zinc-500">
+          <p className="mt-2 text-xs ops-muted">
             체크박스는 현재 페이지를 선택합니다. 필터 또는 페이지를 바꾸면
             선택이 해제됩니다.
           </p>
-          <div className="mt-3 overflow-x-auto">
+          <div
+            className="mt-3 overflow-x-auto"
+            role="region"
+            aria-label="글과 발행 상태"
+            tabIndex={0}
+          >
             <table className="w-full min-w-[42rem] border-collapse text-left text-sm">
-              <thead className="border-b text-zinc-500">
+              <thead className="border-b ops-muted">
                 <tr>
                   <th className="px-3 py-3" scope="col">
                     <input
@@ -426,7 +419,7 @@ export function OpsArticleList() {
                         href={`/ops/articles/edit?slug=${encodeURIComponent(row.slug)}`}
                       >
                         {row.title || row.slug}
-                        <span className="mt-1 block text-xs font-normal text-zinc-500">
+                        <span className="mt-1 block text-xs font-normal ops-muted">
                           {row.slug} · {row.category}
                         </span>
                       </a>
@@ -436,7 +429,15 @@ export function OpsArticleList() {
                         {formatDateOnly(row.updatedAt)}
                       </time>
                     </td>
-                    <td className="px-3 py-3">{statusLabels[row.status]}</td>
+                    <td className="px-3 py-3">
+                      <Badge
+                        tone={
+                          row.status === "PUBLISHED" ? "success" : "neutral"
+                        }
+                      >
+                        {statusLabels[row.status]}
+                      </Badge>
+                    </td>
                     <td className="px-3 py-3">
                       {row.sourceFormat === "DOCUMENT"
                         ? "CMS 문서"
@@ -449,7 +450,7 @@ export function OpsArticleList() {
               </tbody>
             </table>
             {!visible.length ? (
-              <p className="py-10 text-center text-sm text-zinc-500">
+              <p className="py-10 text-center text-sm ops-muted">
                 조건에 맞는 글이 없습니다.
               </p>
             ) : null}
@@ -458,25 +459,27 @@ export function OpsArticleList() {
             aria-label="글 목록 페이지"
             className="mt-4 flex items-center justify-end gap-3 text-sm"
           >
-            <button
+            <Button
               type="button"
               disabled={busy || visiblePage === 1}
-              className={buttonClass}
+              variant="outline"
+              size="sm"
               onClick={() => changePage(visiblePage - 1)}
             >
               이전
-            </button>
+            </Button>
             <span>
               {visiblePage} / {pageCount}
             </span>
-            <button
+            <Button
               type="button"
               disabled={busy || visiblePage === pageCount}
-              className={buttonClass}
+              variant="outline"
+              size="sm"
               onClick={() => changePage(visiblePage + 1)}
             >
               다음
-            </button>
+            </Button>
           </nav>
         </>
       ) : null}

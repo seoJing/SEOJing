@@ -1,3 +1,10 @@
+import {
+  type DocumentNode,
+  documentNodes,
+  headingId,
+  headingLevel,
+  textOf,
+} from "./native-document";
 import * as React from "react";
 
 import {
@@ -6,16 +13,7 @@ import {
   ArticleQuizItem,
   ArticleTable,
   CodeBlock,
-  Subtitle,
-} from "@app/ui";
-
-interface DocumentNode {
-  type: string;
-  attrs?: Record<string, unknown>;
-  content?: DocumentNode[];
-  text?: string;
-  marks?: Array<{ type: string; attrs?: Record<string, unknown> }>;
-}
+} from "@app/ui/article";
 
 interface QuizItem {
   mode: "multiple" | "description" | "essay";
@@ -27,54 +25,24 @@ interface QuizItem {
   language?: string;
 }
 
-function documentNodes(document: unknown): DocumentNode[] | undefined {
-  if (
-    isRecord(document) &&
-    document.type === "doc" &&
-    Array.isArray(document.content)
-  ) {
-    return document.content as DocumentNode[];
-  }
-}
-
-type OutlineLink = { id: string; text: string };
-export type ArticleOutlineGroup = OutlineLink & { children: OutlineLink[] };
-
-function headingLevel(node: DocumentNode): number {
-  const level = Number(node.attrs?.level);
-  // Keep the renderer's H6 fallback for malformed legacy data.
-  return Number.isInteger(level) && level >= 1 && level <= 6 ? level : 6;
-}
-
-export function getArticleOutline(document: unknown): ArticleOutlineGroup[] {
-  const headings = (documentNodes(document) ?? []).flatMap((node, index) => {
-    if (node.type !== "heading") return [];
-    const text = textOf(node).trim();
-    return text
-      ? [{ id: headingId(node, index), text, level: headingLevel(node) }]
-      : [];
-  });
-  const topLevel = headings.some(({ level }) => level === 1) ? 1 : 2;
-  const groups: ArticleOutlineGroup[] = [];
-  let parent: ArticleOutlineGroup | undefined;
-  for (const { level, id, text } of headings) {
-    if (level === topLevel) {
-      parent = { id, text, children: [] };
-      groups.push(parent);
-    } else if (level === topLevel + 1) {
-      if (parent) parent.children.push({ id, text });
-      else groups.push({ id, text, children: [] });
-    }
-  }
-  return groups;
-}
-
 export function BackendArticleDocument({ document }: { document: unknown }) {
   const nodes = documentNodes(document);
   if (!nodes) return null;
+  // The article title owns H1. Shift legacy H1 outlines as a group, preserving anchor IDs.
+  const offset = nodes.some(
+    (node) => node.type === "heading" && headingLevel(node) === 1,
+  )
+    ? 1
+    : 0;
   return (
-    <div className="article-prose" data-backend-article-document>
-      {nodes.map((node, index) => renderNode(node, `block-${index}`, index))}
+    <div
+      className="article-prose"
+      data-backend-article-document
+      data-presentation-content
+    >
+      {nodes.map((node, index) =>
+        renderNode(node, `block-${index}`, offset, index),
+      )}
     </div>
   );
 }
@@ -82,11 +50,12 @@ export function BackendArticleDocument({ document }: { document: unknown }) {
 function renderNode(
   node: DocumentNode,
   key: string,
+  offset: number,
   topIndex?: number,
 ): React.ReactNode {
   const attrs = node.attrs ?? {};
   const children = (node.content ?? []).map((child, index) =>
-    renderNode(child, `${key}-${index}`),
+    renderNode(child, `${key}-${index}`, offset),
   );
   switch (node.type) {
     case "text":
@@ -100,37 +69,9 @@ function renderNode(
     case "paragraph":
       return <p key={key}>{children}</p>;
     case "heading": {
-      const level = headingLevel(node);
+      const level = Math.min(6, Math.max(2, headingLevel(node) + offset));
       const id = topIndex === undefined ? undefined : headingId(node, topIndex);
-      if (level === 2 || level === 3)
-        return (
-          <Subtitle key={key} level={level} id={id}>
-            {children}
-          </Subtitle>
-        );
-      if (level === 4)
-        return (
-          <h4 key={key} id={id}>
-            {children}
-          </h4>
-        );
-      if (level === 1)
-        return (
-          <h1 key={key} id={id}>
-            {children}
-          </h1>
-        );
-      if (level === 5)
-        return (
-          <h5 key={key} id={id}>
-            {children}
-          </h5>
-        );
-      return (
-        <h6 key={key} id={id}>
-          {children}
-        </h6>
-      );
+      return React.createElement("h" + level, { id, key }, children);
     }
     case "codeBlock": {
       const code = textOf(node);
@@ -205,11 +146,7 @@ function renderNode(
       );
     case "callout":
       return (
-        <aside
-          key={key}
-          data-callout-tone={String(attrs.tone ?? "note")}
-          className="my-6 rounded-xl border-l-4 border-blue-400 bg-blue-50 p-4 dark:bg-blue-950/30"
-        >
+        <aside key={key} data-callout-tone={String(attrs.tone ?? "note")}>
           {attrs.title ? <strong>{String(attrs.title)}</strong> : null}
           {children}
         </aside>
@@ -305,25 +242,6 @@ function textStyle(attrs?: Record<string, unknown>): React.CSSProperties {
   return style;
 }
 
-function textOf(node: DocumentNode): string {
-  return node.type === "text"
-    ? (node.text ?? "")
-    : (node.content ?? [])
-        .map(textOf)
-        .join(node.type === "paragraph" || node.type === "heading" ? "" : "\n");
-}
-
-function headingId(node: DocumentNode, index: number): string {
-  const slug =
-    textOf(node)
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9가-힣_-]+/g, "-")
-      .replace(/-{2,}/g, "-")
-      .replace(/^-|-$/g, "") || "section";
-  return `${slug}-${index}`;
-}
-
 function numberOrUndefined(value: unknown): number | undefined {
   return typeof value === "number" ? value : undefined;
 }
@@ -338,7 +256,4 @@ function imageSize(value: unknown): "sm" | "md" | "lg" | "full" | undefined {
   return value === "sm" || value === "md" || value === "lg" || value === "full"
     ? value
     : undefined;
-}
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

@@ -1,5 +1,7 @@
 # CMS corrections and retirement gate
 
+> 이 문서에는 이전 CMS 검증 결과를 보존했다. 최근 편집기, 미리보기와 내보내기 방식은 개편 기록에 정리했다. [현재 구조와 사용법](editorial-redesign.md)을 참고한다.
+
 Implementation base: `aaecab116a56d73eb2212716244e76c65cfcb6ca`. Backend companion base: `8f05dbbbf988e72c1992e1bcdb7f7b45fe3728b9`.
 
 ## Behavior

@@ -7,7 +7,7 @@ import { Placeholder } from "../Placeholder";
 import { Reveal, RollText, SplitReveal } from "@app/design-system/motion";
 import { StackRow } from "../StackIcon";
 import { TransitionLink } from "../TransitionLink";
-import { SectionLabel } from "./SectionLabel";
+import { SectionLabel, SegmentedControl, Tag } from "@app/design-system";
 
 type View = "large" | "small" | "list";
 const VIEWS = ui.projects.views as { id: View; label: string }[];
@@ -27,7 +27,11 @@ export function Projects() {
       id="projects"
       className="relative mt-20 flex w-full flex-col gap-10 border-t border-app-fg pt-4 pb-10 break-keep xl:gap-20 xl:pt-8 xl:pb-20"
     >
-      <SectionLabel {...ui.projects.label} />
+      <SectionLabel
+        number={ui.projects.label.no}
+        label={ui.projects.label.a}
+        end={ui.projects.label.b}
+      />
       <SplitReveal
         contentKey={ui.projects.title}
         className="font-heading text-[40px] leading-none font-extrabold sm:text-[60px] md:text-[80px] xl:text-9xl"
@@ -37,23 +41,12 @@ export function Projects() {
       </SplitReveal>
 
       <div className="flex justify-end">
-        <div
-          role="group"
-          aria-label={ui.projects.viewsAria}
-          className="inline-flex overflow-hidden rounded-full border border-app-fg/20"
-        >
-          {VIEWS.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              aria-pressed={view === v.id}
-              onClick={() => setView(v.id)}
-              className={`px-4 py-2 text-xs font-medium transition-colors ${view === v.id ? "bg-app-fg text-app-bg" : "hover:bg-app-fg/10"}`}
-            >
-              {v.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label={ui.projects.viewsAria}
+          options={VIEWS}
+          value={view}
+          onChange={setView}
+        />
       </div>
 
       <div
@@ -116,12 +109,8 @@ export function Projects() {
               className={`flex min-w-0 flex-col justify-center gap-5 md:gap-6 ${view === "large" ? "md:flex-1" : "w-full"}`}
             >
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center rounded-full bg-app-primary/12 px-2.5 py-1 text-xs font-semibold text-app-primary lg:text-[15px]">
-                  {p.category}
-                </span>
-                <span className="inline-flex items-center rounded-full border border-current/20 px-2.5 py-1 text-xs font-semibold lg:text-[15px]">
-                  {p.status}
-                </span>
+                <Tag tone="accent">{p.category}</Tag>
+                <Tag tone="outline">{p.status}</Tag>
               </div>
               <h3 className="font-heading text-4xl leading-tight font-extrabold lg:text-5xl xl:text-6xl">
                 <TransitionLink
@@ -146,7 +135,7 @@ export function Projects() {
               )}
               {view === "large" && (
                 <div>
-                  <p className="mb-2 font-mono text-xs tracking-wider text-app-fg/60 uppercase">
+                  <p className="mb-2 font-mono text-xs tracking-wider text-(--sj-color-ink-muted) uppercase">
                     {ui.projects.role}
                   </p>
                   <p className="text-[15px] leading-relaxed text-app-fg/85">

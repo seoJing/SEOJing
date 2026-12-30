@@ -1,0 +1,94 @@
+/* Optional integration for Tailwind 4 consumers. */
+@theme inline {
+  --color-background: var(--sj-color-page);
+  --color-foreground: var(--sj-color-ink);
+  --font-sans: var(--sj-font-body);
+  --font-heading: var(--sj-font-heading);
+  --font-mono: var(--sj-font-mono);
+  --color-lemon-icing: var(--sj-color-lemon-icing);
+  --color-nimbus-cloud: var(--sj-color-nimbus-cloud);
+  --color-raindrops-on-roses: var(--sj-color-raindrops-on-roses);
+  --color-cloud-dancer: var(--sj-color-cloud-dancer);
+  --color-ice-melt: var(--sj-color-ice-melt);
+  --color-peach-dust: var(--sj-color-peach-dust);
+  --color-almost-aqua: var(--sj-color-almost-aqua);
+  --color-orchid-tint: var(--sj-color-orchid-tint);
+  --color-paper-light: var(--sj-color-paper-light);
+  --color-paper-dark: var(--sj-color-paper-dark);
+}
+
+@theme {
+  --animate-elliptic-in: slide-in-elliptic-top-fwd 0.7s
+    cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+  --animate-expand-right: expand-right 0.25s ease-out both;
+  --animate-fade-in: fade-in 0.2s ease-out both;
+  --animate-fade-out: fade-out 0.2s ease-in both;
+  --animate-modal-in: modal-in 0.2s ease-out both;
+  --animate-modal-out: modal-out 0.2s ease-in both;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@keyframes slide-in-elliptic-top-fwd {
+  0% {
+    transform: translateY(-600px) rotateX(-30deg) scale(0);
+    transform-origin: 50% 100%;
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) rotateX(0) scale(1);
+    transform-origin: 50% 1400px;
+    opacity: 1;
+  }
+}
+
+@keyframes expand-right {
+  0% {
+    max-width: 40px;
+    opacity: 0;
+  }
+  100% {
+    max-width: 100%;
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+}

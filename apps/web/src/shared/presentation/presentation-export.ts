@@ -1,14 +1,15 @@
 import {
-  nextCodeFenceState,
-  type CodeFenceState,
-} from "@/shared/lib/code-fence";
-import {
-  buildTtsArticleManifest,
+  articleSections,
+  firstWords,
+  narration,
   normalizeText,
-  stripMdx,
-  type TtsArticleManifest,
+  type ArticleSection,
+} from "../content/article-sections";
+import type { NativeArticle } from "../content/native-document";
+import {
+  buildNativeTtsArticleManifest,
   type TtsArtifact,
-} from "@/shared/tts/tts-artifacts";
+} from "../tts/tts-artifacts";
 
 export type PresentationExportVersion = 1;
 export type PresentationSceneKind = "title" | "section" | "content";
@@ -42,6 +43,7 @@ export interface PresentationExportScene {
   pptx: {
     layoutHint: PresentationPptxLayoutHint;
     notes: string;
+    code?: string;
   };
 }
 
@@ -51,7 +53,7 @@ export interface PresentationExportManifest {
   canonicalUrl: string;
   title: string;
   generatedAt: string;
-  exportStrategy: "pptxgenjs-spike";
+  exportStrategy: "cms-document";
   ttsCacheKey: string;
   pptx: {
     fileName: string;
@@ -62,269 +64,94 @@ export interface PresentationExportManifest {
   scenes: PresentationExportScene[];
 }
 
-export interface BuildPresentationExportManifestInput {
-  slug: string;
-  title: string;
-  source: string;
-  generatedAt?: string;
-  ttsManifest?: TtsArticleManifest;
+function bridge(
+  artifact: TtsArtifact | undefined,
+): PresentationTtsBridge | null {
+  if (!artifact || artifact.status === "failed") return null;
+  const { id, kind, sectionId, transcriptPath, audioPath, status } = artifact;
+  return { artifactId: id, kind, sectionId, transcriptPath, audioPath, status };
 }
 
-interface RawScene {
-  kind: PresentationSceneKind;
-  title: string;
-  level: number;
-  headingId: string | null;
-  body: string;
-  raw: string;
-}
-
-const MAX_SUMMARY_WORDS = 34;
-const MAX_BULLETS = 4;
-const MAX_BULLET_WORDS = 18;
-const MAX_SCRIPT_WORDS = 95;
-
-export function buildPresentationExportManifest({
-  slug,
-  title,
-  source,
-  generatedAt = new Date().toISOString(),
-  ttsManifest = buildTtsArticleManifest({
-    slug,
+function sceneFor(
+  section: ArticleSection,
+  index: number,
+  artifact: TtsArtifact | undefined,
+): PresentationExportScene {
+  const { title, level, id, paragraphs, bullets, code, image } = section;
+  const spoken = narration(section);
+  const speakerScript = firstWords([title, spoken].join(" "), 95);
+  const sentences = paragraphs.flatMap((text) =>
+    text.split(/(?<=[.!?。！？])\s+/),
+  );
+  const summary = firstWords(sentences.shift() ?? "", 34);
+  const layoutHint =
+    index === 0
+      ? "title"
+      : code
+        ? "code"
+        : image !== undefined
+          ? "image"
+          : bullets.length
+            ? "bullets"
+            : "section";
+  return {
+    id: String(index + 1).padStart(2, "0") + "-" + (id ?? "title"),
+    order: index + 1,
+    kind: index === 0 ? "title" : "section",
     title,
-    source,
-    generatedAt,
-  }),
-}: BuildPresentationExportManifestInput): PresentationExportManifest {
-  const rawScenes = extractPresentationScenes(source, title);
-  const scenes = rawScenes.map((scene, index) => {
-    const tts = findTtsBridgeForScene(scene, ttsManifest);
-    const cleanBody = normalizeText(stripMdx(scene.body));
-    const speakerScript = buildSpeakerScript(scene.title, cleanBody);
-    const bullets = extractSceneBullets(scene.raw, cleanBody);
-    const layoutHint = inferLayoutHint(scene.raw, scene.kind);
+    level,
+    sourceHeadingId: id,
+    summary,
+    bullets: (bullets.length ? bullets : sentences)
+      .filter((line) => line !== summary)
+      .slice(0, 4)
+      .map((line) => firstWords(line, 18)),
+    speakerScript,
+    tts: bridge(artifact),
+    pptx: { layoutHint, notes: speakerScript, ...(code ? { code } : {}) },
+  };
+}
 
-    return {
-      id: `${String(index + 1).padStart(2, "0")}-${slugify(scene.title) || "scene"}`,
-      order: index + 1,
-      kind: scene.kind,
-      title: scene.title,
-      level: scene.level,
-      sourceHeadingId: scene.headingId,
-      summary: firstWords(cleanBody || scene.title, MAX_SUMMARY_WORDS),
-      bullets,
-      speakerScript,
-      tts,
-      pptx: {
-        layoutHint,
-        notes: speakerScript,
-      },
-    } satisfies PresentationExportScene;
-  });
-
+export function buildPresentationExportManifest(
+  input: NativeArticle & { generatedAt?: string },
+): PresentationExportManifest {
+  const { slug, title } = input;
+  const parts = articleSections(input);
+  const manifest = buildNativeTtsArticleManifest(input, parts);
+  const tracks = new Map(
+    manifest.artifacts
+      .filter((item) => item.kind !== "core-5m")
+      .map((item) => [item.sectionId, item]),
+  );
+  const scenes = parts.map((part, index) =>
+    sceneFor(part, index, tracks.get(part.id)),
+  );
   return {
     version: 1,
     slug,
-    canonicalUrl: ttsManifest.canonicalUrl,
     title,
-    generatedAt,
-    exportStrategy: "pptxgenjs-spike",
-    ttsCacheKey: ttsManifest.cacheKey,
+    canonicalUrl: manifest.canonicalUrl,
+    generatedAt: manifest.generatedAt,
+    exportStrategy: "cms-document",
+    ttsCacheKey: manifest.cacheKey,
     pptx: {
-      fileName: `${slug.split("/").map(slugify).filter(Boolean).join("__") || "presentation"}.pptx`,
+      fileName:
+        (slug
+          .split("/")
+          .map(slugify)
+          .filter(Boolean)
+          .join("__")
+          .slice(0, 130) || "presentation") + ".pptx",
       slideCount: scenes.length,
       supported: true,
       limitations: [
-        "브라우저 프레젠테이션의 DOM/애니메이션을 그대로 캡처하지 않고 H1/H2/H3 scene 기반 정적 deck으로 변환한다.",
-        "코드·이미지는 현재 layoutHint와 텍스트 요약까지만 전달하며, 원본 시각 요소의 픽셀 완전성은 별도 렌더러가 필요하다.",
-        "MP3는 PPTX에 임베드하지 않고 speaker notes와 TTS transcript/audio path bridge로 연결한다.",
+        "문서의 제목과 1~3단계 소제목으로 정적 슬라이드를 구성합니다.",
+        "이미지는 설명으로, 긴 코드는 앞부분으로 표시합니다. 원문 링크에서 전체 내용을 읽을 수 있습니다.",
+        "발표자 노트와 음성 원고의 경로가 포함됩니다. 음성 합성은 별도로 실행합니다.",
       ],
     },
     scenes,
   };
-}
-
-export function extractPresentationScenes(
-  source: string,
-  title: string,
-): RawScene[] {
-  const lines = source.split(/\r?\n/);
-  const scenes: RawScene[] = [];
-  let current: RawScene | null = null;
-  let preface = "";
-  const seenIds = new Map<string, number>();
-  let codeFence: CodeFenceState | null = null;
-
-  const pushCurrent = () => {
-    if (!current) return;
-    const body = normalizeText(stripMdx(current.body));
-    if (body || current.title) scenes.push(current);
-    current = null;
-  };
-
-  for (const line of lines) {
-    codeFence = nextCodeFenceState(codeFence, line);
-
-    const heading = codeFence
-      ? null
-      : /^(#{1,3})\s+(.+?)\s*$/.exec(line.trim());
-    if (heading) {
-      pushCurrent();
-      const headingTitle = stripInlineMdx(heading[2] ?? "섹션");
-      const headingLevel = heading[1]?.length ?? 1;
-      const sectionCount = scenes.filter(
-        (candidate) => candidate.level > 1,
-      ).length;
-      const baseId = slugify(headingTitle) || `section-${sectionCount + 1}`;
-      const duplicateCount = seenIds.get(baseId) ?? 0;
-      seenIds.set(baseId, duplicateCount + 1);
-      current = {
-        kind: headingLevel === 1 ? "title" : "section",
-        title: headingTitle,
-        level: headingLevel,
-        headingId:
-          duplicateCount === 0 ? baseId : `${baseId}-${duplicateCount + 1}`,
-        body: "",
-        raw: `${line}\n`,
-      };
-      continue;
-    }
-
-    if (current) {
-      current.body += `${line}\n`;
-      current.raw += `${line}\n`;
-    } else {
-      preface += `${line}\n`;
-    }
-  }
-
-  pushCurrent();
-
-  const cleanPreface = normalizeText(stripMdx(preface));
-  if (cleanPreface) {
-    scenes.unshift({
-      kind: "title",
-      title,
-      level: 1,
-      headingId: null,
-      body: preface,
-      raw: preface,
-    });
-  }
-
-  if (scenes.length === 0) {
-    scenes.push({
-      kind: "title",
-      title,
-      level: 1,
-      headingId: null,
-      body: source,
-      raw: source,
-    });
-  }
-
-  return scenes;
-}
-
-function findTtsBridgeForScene(
-  scene: RawScene,
-  ttsManifest: TtsArticleManifest,
-): PresentationTtsBridge | null {
-  let artifact: TtsArtifact | undefined;
-
-  if (scene.kind === "section" && scene.headingId) {
-    artifact = ttsManifest.artifacts.find(
-      (candidate) =>
-        candidate.kind === "section" && candidate.sectionId === scene.headingId,
-    );
-  }
-
-  if (!artifact && scene.kind === "title") {
-    artifact = ttsManifest.artifacts.find(
-      (candidate) => candidate.kind === "summary-2m",
-    );
-  }
-
-  if (!artifact) return null;
-
-  return {
-    artifactId: artifact.id,
-    kind: artifact.kind,
-    sectionId: artifact.sectionId,
-    transcriptPath: artifact.transcriptPath,
-    audioPath: artifact.audioPath,
-    status: artifact.status,
-  };
-}
-
-function buildSpeakerScript(title: string, cleanBody: string): string {
-  const body = firstWords(cleanBody, MAX_SCRIPT_WORDS);
-  return body ? `${title}. ${body}` : title;
-}
-
-function inferLayoutHint(
-  rawScene: string,
-  kind: PresentationSceneKind,
-): PresentationPptxLayoutHint {
-  if (kind === "title") return "title";
-  if (/(?:`{3,}|~{3,})|<pre\b|\bdata-code-block\b/.test(rawScene))
-    return "code";
-  if (/!\[[^\]]*\]\([^)]+\)|<img|<figure/.test(rawScene)) return "image";
-  if (/^\s*(?:[-*+]\s+|\d+\.\s+)/m.test(rawScene)) return "bullets";
-  return "section";
-}
-
-function extractSceneBullets(rawScene: string, cleanBody: string): string[] {
-  const markdownBullets: string[] = [];
-  let codeFence: CodeFenceState | null = null;
-
-  for (const line of rawScene.split(/\r?\n/)) {
-    const nextFence = nextCodeFenceState(codeFence, line);
-    if (nextFence !== codeFence) {
-      codeFence = nextFence;
-      continue;
-    }
-    if (codeFence) continue;
-
-    const bullet = /^\s*(?:[-*+]\s+|\d+\.\s+)(.+)$/.exec(line)?.[1];
-    if (!bullet) continue;
-
-    const cleanBullet = firstWords(
-      normalizeText(stripMdx(bullet)),
-      MAX_BULLET_WORDS,
-    );
-    if (cleanBullet) markdownBullets.push(cleanBullet);
-    if (markdownBullets.length >= MAX_BULLETS) break;
-  }
-
-  if (markdownBullets.length > 0) return markdownBullets;
-
-  return splitSentences(cleanBody)
-    .map((sentence) => firstWords(sentence, MAX_BULLET_WORDS))
-    .filter(Boolean)
-    .slice(0, MAX_BULLETS);
-}
-
-function splitSentences(value: string): string[] {
-  return normalizeText(value)
-    .split(/(?<=[.!?。！？])\s+|(?<=다\.)\s+|(?<=요\.)\s+/)
-    .map((sentence) => sentence.trim())
-    .filter(Boolean);
-}
-
-function firstWords(text: string, maxWords: number): string {
-  const words = normalizeText(text).split(" ").filter(Boolean);
-  if (words.length <= maxWords) return words.join(" ");
-  return `${words.slice(0, maxWords).join(" ")} …`;
-}
-
-function stripInlineMdx(value: string): string {
-  return normalizeText(
-    value
-      .replace(/`([^`]+)`/g, "$1")
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-      .replace(/[~*_{}]/g, ""),
-  );
 }
 
 function slugify(value: string): string {
